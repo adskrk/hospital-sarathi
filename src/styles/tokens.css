@@ -1,0 +1,32 @@
+:root {
+  /* Color Palette - Accessible Clinical Calm */
+  --color-bg: #f4f7fb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef3f9;
+  --color-border: #d4dfec;
+
+  --color-text: #10243e;
+  --color-text-muted: #4b617d;
+
+  --color-primary: #0b63ce;
+  --color-primary-hover: #084da3;
+  --color-primary-soft: #e6f0fc;
+
+  --color-emergency: #b91c1c;
+  --color-emergency-soft: #fef2f2;
+  --color-warning: #9a5b00;
+  --color-warning-soft: #fff8e6;
+  --color-restricted: #6b21a8;
+  --color-restricted-soft: #f5f3ff;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', sans-serif;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-full: 9999px;
+  --shadow-sm: 0 2px 8px rgba(16, 36, 62, 0.06);
+  --shadow-md: 0 10px 28px rgba(16, 36, 62, 0.1);
+}

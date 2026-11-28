@@ -1,0 +1,19 @@
+services:
+  hospital-sarathi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  tts-service:
+    build:
+      context: ./tts-service
+      dockerfile: Dockerfile
+    volumes:
+      - piper-models:/models
+    restart: unless-stopped
+
+volumes:
+  piper-models:

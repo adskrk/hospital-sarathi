@@ -1,0 +1,340 @@
+{
+  "metadata": {
+    "hospitalName": "New Age Hospitals",
+    "startingLocation": "Main Reception",
+    "isFictionalDemo": true,
+    "disclaimer": "Fictional demonstration routes starting from Main Reception."
+  },
+  "routes": {
+    "registration": {
+      "steps": {
+        "en": [
+          "Start at Main Reception on the Ground Floor.",
+          "Turn left and walk along the reception lobby.",
+          "Registration Counter 1 is the first counter on your left."
+        ],
+        "te": [
+          "గ్రౌండ్ ఫ్లోర్‌లోని మెయిన్ రిసెప్షన్ వద్ద ప్రారంభించండి.",
+          "ఎడమవైపు తిరిగి రిసెప్షన్ లాబీలో ముందుకు నడవండి.",
+          "మీ ఎడమవైపున ఉన్న మొదటి కౌంటర్ రిజిస్ట్రేషన్ కౌంటర్ 1."
+        ],
+        "hi": [
+          "भूतल (ग्राउंड फ्लोर) पर मुख्य रिसेप्शन से शुरू करें।",
+          "बाएं मुड़ें और रिसेप्शन लॉबी में आगे चलें।",
+          "आपकी बाईं ओर पहला काउंटर रजिस्ट्रेशन काउंटर 1 है।"
+        ]
+      }
+    },
+    "pharmacy": {
+      "steps": {
+        "en": [
+          "Start at Main Reception on the Ground Floor.",
+          "Turn right and walk past the main lobby seating area.",
+          "Pharmacy Counter 2 is on your right near the ground floor exit corridor."
+        ],
+        "te": [
+          "గ్రౌండ్ ఫ్లోర్‌లోని మెయిన్ రిసెప్షన్ వద్ద ప్రారంభించండి.",
+          "కుడివైపు తిరిగి మెయిన్ లాబీ సీటింగ్ ప్రాంతాన్ని దాటి నడవండి.",
+          "గ్రౌండ్ ఫ్లోర్ ఎగ్జిట్ కారిడార్ దగ్గర మీ కుడివైపున ఫార్మసీ కౌంటర్ 2 ఉంది."
+        ],
+        "hi": [
+          "भूतल (ग्राउंड फ्लोर) पर मुख्य रिसेप्शन से शुरू करें।",
+          "दाएं मुड़ें और मुख्य लॉबी के बैठने के क्षेत्र से आगे बढ़ें।",
+          "ग्राउंड फ्लोर निकास कॉरिडोर के पास आपकी दाईं ओर फार्मेसी काउंटर 2 है।"
+        ]
+      }
+    },
+    "emergency": {
+      "steps": {
+        "en": [
+          "From Main Reception on the Ground Floor, turn right immediately toward the red-marked Emergency Corridor.",
+          "Follow the wide ground-level corridor straight ahead without using stairs or lifts.",
+          "Enter Emergency Department — Room E01 at the end of the corridor; triage staff are stationed at the entrance."
+        ],
+        "te": [
+          "గ్రౌండ్ ఫ్లోర్‌లోని మెయిన్ రిసెప్షన్ నుండి వెంటనే కుడివైపున ఉన్న ఎరుపు రంగు ఎమర్జెన్సీ కారిడార్ వైపు తిరగండి.",
+          "మెట్లు లేదా లిఫ్ట్ ఉపయోగించకుండా గ్రౌండ్ లెవెల్ కారిడార్‌లో నేరుగా ముందుకు వెళ్లండి.",
+          "కారిడార్ చివరలో ఎమర్జెన్సీ విభాగం — గది E01 ఉంది; ప్రవేశ ద్వారం వద్ద ట్రయాజ్ సిబ్బంది ఉంటారు."
+        ],
+        "hi": [
+          "भूतल पर मुख्य रिसेप्शन से तुरंत दाईं ओर लाल निशान वाले इमरजेंसी कॉरिडोर की तरफ मुड़ें।",
+          "सीढ़ियों या लिफ्ट का उपयोग किए बिना सीधे ग्राउंड लेवल कॉरिडोर में आगे बढ़ें।",
+          "कॉरिडोर के अंत में आपातकालीन विभाग — कमरा E01 है; प्रवेश द्वार पर ट्रायज स्टाफ मौजूद रहता है।"
+        ]
+      }
+    },
+    "general-enquiry": {
+      "steps": {
+        "en": [
+          "Start at Main Reception on the Ground Floor.",
+          "Walk a few steps forward beside the central information pillar.",
+          "General Enquiry Counter 3 is directly next to Main Reception."
+        ],
+        "te": [
+          "గ్రౌండ్ ఫ్లోర్‌లోని మెయిన్ రిసెప్షన్ వద్ద ప్రారంభించండి.",
+          "సెంట్రల్ ఇన్ఫర్మేషన్ పిల్లర్ పక్కనే కొద్ది అడుగులు ముందుకు నడవండి.",
+          "జనరల్ ఎంక్వైరీ కౌంటర్ 3 మెయిన్ రిసెప్షన్ పక్కనే ఉంది."
+        ],
+        "hi": [
+          "भूतल पर मुख्य रिसेप्शन से शुरू करें।",
+          "केंद्रीय सूचना स्तंभ के पास कुछ कदम आगे बढ़ें।",
+          "सामान्य पूछताछ काउंटर 3 मुख्य रिसेप्शन के ठीक बगल में है।"
+        ]
+      }
+    },
+    "blood-lab": {
+      "steps": {
+        "en": [
+          "From Main Reception, walk past General Enquiry Counter 3 to the Central Lift & Staircase.",
+          "Go up to the First Floor (Diagnostics Corridor).",
+          "Exit the lift or stairs and turn right; Blood Laboratory — Room 105 is the first room on the Diagnostics Corridor."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి జనరల్ ఎంక్వైరీ కౌంటర్ 3 దాటి సెంట్రల్ లిఫ్ట్ మరియు మెట్ల వద్దకు వెళ్లండి.",
+          "మొదటి అంతస్తు (డయాగ్నోస్టిక్స్ కారిడార్) కు వెళ్లండి.",
+          "లిఫ్ట్ లేదా మెట్ల నుండి బయటకు వచ్చి కుడివైపు తిరగండి; డయాగ్నోస్టిక్స్ కారిడార్‌లో మొదటి గది బ్లడ్ లాబొరేటరీ — గది 105."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सामान्य पूछताछ काउंटर 3 के पास से सेंट्रल लिफ्ट और सीढ़ियों तक जाएं।",
+          "पहली मंजिल (डायग्नोस्टिक्स कॉरिडोर) पर जाएं।",
+          "लिफ्ट या सीढ़ियों से बाहर निकलकर दाएं मुड़ें; डायग्नोस्टिक्स कॉरिडोर में पहला कमरा ब्लड लैबोरेटरी — कमरा 105 है।"
+        ]
+      }
+    },
+    "x-ray": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the First Floor (Diagnostics Corridor).",
+          "Exit and turn right into the Diagnostics Corridor, walking past Room 105 (Blood Laboratory).",
+          "X-ray — Room 106 is the next room on your left."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా మొదటి అంతస్తు (డయాగ్నోస్టిక్స్ కారిడార్) కు వెళ్లండి.",
+          "బయటకు వచ్చి కుడివైపు డయాగ్నోస్టిక్స్ కారిడార్‌లోకి వెళ్లి గది 105 (బ్లడ్ లాబొరేటరీ) దాటండి.",
+          "మీ ఎడమవైపున ఉన్న తదుపరి గది ఎక్స్-రే — గది 106."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से पहली मंजिल (डायग्नोस्टिक्स कॉरिडोर) पर जाएं।",
+          "बाहर निकलकर दाईं ओर डायग्नोस्टिक्स कॉरिडोर में जाएं और कमरा 105 (ब्लड लैबोरेटरी) से आगे बढ़ें।",
+          "आपकी बाईं ओर अगला कमरा एक्स-रे — कमरा 106 है।"
+        ]
+      }
+    },
+    "ct-scan": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the First Floor (Diagnostics Corridor).",
+          "Turn right into the Diagnostics Corridor and walk past Rooms 105 and 106.",
+          "CT Scan — Room 107 is mid-way down the corridor on your left."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా మొదటి అంతస్తు (డయాగ్నోస్టిక్స్ కారిడార్) కు వెళ్లండి.",
+          "కుడివైపు డయాగ్నోస్టిక్స్ కారిడార్‌లోకి తిరిగి గదులు 105 మరియు 106 దాటి నడవండి.",
+          "కారిడార్ మధ్యలో మీ ఎడమవైపున సిటి స్కాన్ — గది 107 ఉంది."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से पहली मंजिल (डायग्नोस्टिक्स कॉरिडोर) पर जाएं।",
+          "दाईं ओर डायग्नोस्टिक्स कॉरिडोर में मुड़ें और कमरा 105 व 106 से आगे बढ़ें।",
+          "कॉरिडोर के बीच में आपकी बाईं ओर सीटी स्कैन — कमरा 107 है।"
+        ]
+      }
+    },
+    "mri-scan": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the First Floor (Diagnostics Corridor).",
+          "Turn right into the Diagnostics Corridor and continue past Room 107 (CT Scan).",
+          "MRI Scan — Room 108 is on your left near the far end of the corridor."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా మొదటి అంతస్తు (డయాగ్నోస్టిక్స్ కారిడార్) కు వెళ్లండి.",
+          "కుడివైపు డయాగ్నోస్టిక్స్ కారిడార్‌లోకి వెళ్లి గది 107 (సిటి స్కాన్) దాటి ముందుకు వెళ్లండి.",
+          "కారిడార్ చివరి వైపు మీ ఎడమవైపున ఎంఆర్ఐ స్కాన్ — గది 108 ఉంది."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से पहली मंजिल (डायग्नोस्टिक्स कॉरिडोर) पर जाएं।",
+          "दाईं ओर डायग्नोस्टिक्स कॉरिडोर में मुड़ें और कमरा 107 (सीटी स्कैन) से आगे बढ़ें।",
+          "कॉरिडोर के अंतिम सिरे के पास आपकी बाईं ओर एमआरआई स्कैन — कमरा 108 है।"
+        ]
+      }
+    },
+    "ultrasound": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the First Floor (Diagnostics Corridor).",
+          "Turn right into the Diagnostics Corridor and walk to the end past Room 108 (MRI Scan).",
+          "Ultrasound — Room 109 is the final room on the Diagnostics Corridor."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా మొదటి అంతస్తు (డయాగ్నోస్టిక్స్ కారిడార్) కు వెళ్లండి.",
+          "కుడివైపు డయాగ్నోస్టిక్స్ కారిడార్‌లోకి వెళ్లి గది 108 (ఎంఆర్ఐ స్కాన్) దాటి చివరి వరకు నడవండి.",
+          "డయాగ్నోస్టిక్స్ కారిడార్ చివరలో అల్ట్రాసౌండ్ — గది 109 ఉంది."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से पहली मंजिल (डायग्नोस्टिक्स कॉरिडोर) पर जाएं।",
+          "दाईं ओर डायग्नोस्टिक्स कॉरिडोर में मुड़ें और कमरा 108 (एमआरआई स्कैन) से आगे अंत तक चलें।",
+          "डायग्नोस्टिक्स कॉरिडोर के अंत में अल्ट्रासाउंड — कमरा 109 है।"
+        ]
+      }
+    },
+    "cardiology": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the Second Floor (Specialist Consultation Corridor).",
+          "Exit the lift or stairs and turn left into the Specialist Consultation Corridor.",
+          "Cardiology — Room 201 is the first consultation room on your right."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా రెండవ అంతస్తు (స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్) కు వెళ్లండి.",
+          "లిఫ్ట్ లేదా మెట్ల నుండి బయటకు వచ్చి ఎడమవైపు స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్‌లోకి తిరగండి.",
+          "మీ కుడివైపున ఉన్న మొదటి కన్సల్టేషన్ గది కార్డియాలజీ — గది 201."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से दूसरी मंजिल (विशेषज्ञ परामर्श कॉरिडोर) पर जाएं।",
+          "लिफ्ट या सीढ़ियों से निकलकर बाईं ओर विशेषज्ञ परामर्श कॉरिडोर में मुड़ें।",
+          "आपकी दाईं ओर पहला परामर्श कक्ष कार्डियोलॉजी — कमरा 201 है।"
+        ]
+      }
+    },
+    "general-medicine": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the Second Floor (Specialist Consultation Corridor).",
+          "Turn left into the Specialist Consultation Corridor and walk past Room 201 (Cardiology).",
+          "General Medicine — Room 202 is the second room on your right."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా రెండవ అంతస్తు (స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్) కు వెళ్లండి.",
+          "ఎడమవైపు స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్‌లోకి వెళ్లి గది 201 (కార్డియాలజీ) దాటండి.",
+          "మీ కుడివైపున ఉన్న రెండవ గది జనరల్ మెడిసిన్ — గది 202."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से दूसरी मंजिल (विशेषज्ञ परामर्श कॉरिडोर) पर जाएं।",
+          "बाईं ओर विशेषज्ञ परामर्श कॉरिडोर में मुड़ें और कमरा 201 (कार्डियोलॉजी) से आगे बढ़ें।",
+          "आपकी दाईं ओर दूसरा कमरा जनरल मेडिसिन — कमरा 202 है।"
+        ]
+      }
+    },
+    "orthopaedics": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the Second Floor (Specialist Consultation Corridor).",
+          "Turn left into the Specialist Consultation Corridor and walk past Rooms 201 and 202.",
+          "Orthopaedics — Room 203 is mid-way down the corridor on your right."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా రెండవ అంతస్తు (స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్) కు వెళ్లండి.",
+          "ఎడమవైపు స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్‌లోకి వెళ్లి గదులు 201 మరియు 202 దాటండి.",
+          "కారిడార్ మధ్యలో మీ కుడివైపున ఆర్థోపెడిక్స్ — గది 203 ఉంది."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से दूसरी मंजिल (विशेषज्ञ परामर्श कॉरिडोर) पर जाएं।",
+          "बाईं ओर विशेषज्ञ परामर्श कॉरिडोर में मुड़ें और कमरा 201 व 202 से आगे बढ़ें।",
+          "कॉरिडोर के बीच में आपकी दाईं ओर ऑर्थोपेडिक्स — कमरा 203 है।"
+        ]
+      }
+    },
+    "paediatrics": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the Second Floor (Specialist Consultation Corridor).",
+          "Turn left into the Specialist Consultation Corridor and continue past Room 203 (Orthopaedics).",
+          "Paediatrics — Room 204 is on your right near the family waiting area."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా రెండవ అంతస్తు (స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్) కు వెళ్లండి.",
+          "ఎడమవైపు స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్‌లోకి వెళ్లి గది 203 (ఆర్థోపెడిక్స్) దాటి ముందుకు నడవండి.",
+          "ఫ్యామిలీ వెయిటింగ్ ఏరియా దగ్గర మీ కుడివైపున పీడియాట్రిక్స్ — గది 204 ఉంది."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से दूसरी मंजिल (विशेषज्ञ परामर्श कॉरिडोर) पर जाएं।",
+          "बाईं ओर विशेषज्ञ परामर्श कॉरिडोर में मुड़ें और कमरा 203 (ऑर्थोपेडिक्स) से आगे बढ़ें।",
+          "फैमिली वेटिंग एरिया के पास आपकी दाईं ओर पीडियाट्रिक्स — कमरा 204 है।"
+        ]
+      }
+    },
+    "neurology": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the Second Floor (Specialist Consultation Corridor).",
+          "Turn left into the Specialist Consultation Corridor and walk past Room 204 (Paediatrics).",
+          "Neurology — Room 205 is the final consultation room at the end of the corridor."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా రెండవ అంతస్తు (స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్) కు వెళ్లండి.",
+          "ఎడమవైపు స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్‌లోకి వెళ్లి గది 204 (పీడియాట్రిక్స్) దాటి నడవండి.",
+          "కారిడార్ చివరలో న్యూరాలజీ — గది 205 ఉంది."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से दूसरी मंजिल (विशेषज्ञ परामर्श कॉरिडोर) पर जाएं।",
+          "बाईं ओर विशेषज्ञ परामर्श कॉरिडोर में मुड़ें और कमरा 204 (पीडियाट्रिक्स) से आगे बढ़ें।",
+          "कॉरिडोर के अंत में न्यूरोलॉजी — कमरा 205 है।"
+        ]
+      }
+    },
+    "general-ward": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the Third Floor (Inpatient Corridor).",
+          "Stop at the Third Floor Inpatient Reception / Nurse Station outside the Inpatient Corridor.",
+          "Request staff-assisted visitor guidance and a visitor pass for General Ward — Room 301."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా మూడవ అంతస్తు (ఇన్‌పేషెంట్ కారిడార్) కు వెళ్లండి.",
+          "ఇన్‌పేషెంట్ కారిడార్ వెలుపల ఉన్న మూడవ అంతస్తు ఇన్‌పేషెంట్ రిసెప్షన్ / నర్స్ స్టేషన్ వద్ద ఆగండి.",
+          "జనరల్ వార్డు — గది 301 కోసం సిబ్బంది సహాయంతో విజిటర్ గైడెన్స్ మరియు విజిటర్ పాస్ పొందండి."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से तीसरी मंजिल (इनपेशेंट कॉरिडोर) पर जाएं।",
+          "इनपेशेंट कॉरिडोर के बाहर तीसरी मंजिल के इनपेशेंट रिसेप्शन / नर्स स्टेशन पर रुकें।",
+          "जनरल वार्ड — कमरा 301 के लिए स्टाफ की सहायता से विजिटर मार्गदर्शन और विजिटर पास प्राप्त करें।"
+        ]
+      }
+    },
+    "private-ward": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the Third Floor (Inpatient Corridor).",
+          "Stop at the Third Floor Inpatient Reception / Nurse Station outside the Inpatient Corridor.",
+          "Request staff-assisted visitor guidance and a visitor pass for Private Ward — Room 302."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా మూడవ అంతస్తు (ఇన్‌పేషెంట్ కారిడార్) కు వెళ్లండి.",
+          "ఇన్‌పేషెంట్ కారిడార్ వెలుపల ఉన్న మూడవ అంతస్తు ఇన్‌పేషెంట్ రిసెప్షన్ / నర్స్ స్టేషన్ వద్ద ఆగండి.",
+          "ప్రైవేట్ వార్డు — గది 302 కోసం సిబ్బంది సహాయంతో విజిటర్ గైడెన్స్ మరియు విజిటర్ పాస్ పొందండి."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से तीसरी मंजिल (इनपेशेंट कॉरिडोर) पर जाएं।",
+          "इनपेशेंट कॉरिडोर के बाहर तीसरी मंजिल के इनपेशेंट रिसेप्शन / नर्स स्टेशन पर रुकें।",
+          "प्राइवेट वार्ड — कमरा 302 के लिए स्टाफ की सहायता से विजिटर मार्गदर्शन और विजिटर पास प्राप्त करें।"
+        ]
+      }
+    },
+    "icu": {
+      "steps": {
+        "en": [
+          "From Main Reception, take the Central Lift or Staircase up to the Third Floor (Inpatient Corridor).",
+          "Wait at the Third Floor Inpatient Reception / Nurse Station outside the ICU waiting area.",
+          "ICU — Room 303 requires staff-assisted visitor guidance and nursing clearance before entry."
+        ],
+        "te": [
+          "మెయిన్ రిసెప్షన్ నుండి సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా మూడవ అంతస్తు (ఇన్‌పేషెంట్ కారిడార్) కు వెళ్లండి.",
+          "ఐసియు వెయిటింగ్ ఏరియా వెలుపల ఉన్న మూడవ అంతస్తు ఇన్‌పేషెంట్ రిసెప్షన్ / నర్స్ స్టేషన్ వద్ద వేచి ఉండండి.",
+          "ఐసియు — గది 303 లోకి ప్రవేశించడానికి సిబ్బంది సహాయంతో విజిటర్ గైడెన్స్ మరియు నర్సింగ్ అనుమతి తప్పనిసరి."
+        ],
+        "hi": [
+          "मुख्य रिसेप्शन से सेंट्रल लिफ्ट या सीढ़ियों से तीसरी मंजिल (इनपेशेंट कॉरिडोर) पर जाएं।",
+          "आईसीयू वेटिंग एरिया के बाहर तीसरी मंजिल के इनपेशेंट रिसेप्शन / नर्स स्टेशन पर प्रतीक्षा करें।",
+          "आईसीयू — कमरा 303 में प्रवेश के लिए स्टाफ की सहायता और नर्सिंग अनुमति आवश्यक है।"
+        ]
+      }
+    },
+    "operation-theatre": {
+      "steps": {
+        "en": [],
+        "te": [],
+        "hi": []
+      }
+    }
+  }
+}

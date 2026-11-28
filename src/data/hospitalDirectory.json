@@ -1,0 +1,724 @@
+{
+  "metadata": {
+    "hospitalName": "New Age Hospitals",
+    "startingLocation": "Main Reception",
+    "isFictionalDemo": true,
+    "disclaimer": "Fictional demonstration directory for New Age Hospitals. Not for real-world clinical or emergency use."
+  },
+  "floors": [
+    {
+      "id": "ground",
+      "level": 0,
+      "name": {
+        "en": "Ground Floor",
+        "te": "గ్రౌండ్ ఫ్లోర్",
+        "hi": "भूतल (ग्राउंड फ्लोर)"
+      },
+      "corridor": {
+        "en": "Reception and Basic Services",
+        "te": "రిసెప్షన్ మరియు ప్రాథమిక సేవలు",
+        "hi": "रिसेप्शन और बुनियादी सेवाएं"
+      }
+    },
+    {
+      "id": "first",
+      "level": 1,
+      "name": {
+        "en": "First Floor",
+        "te": "మొదటి అంతస్తు",
+        "hi": "पहली मंजिल"
+      },
+      "corridor": {
+        "en": "Diagnostics Corridor",
+        "te": "డయాగ్నోస్టిక్స్ కారిడార్",
+        "hi": "डायग्नोस्टिक्स कॉरिडोर"
+      }
+    },
+    {
+      "id": "second",
+      "level": 2,
+      "name": {
+        "en": "Second Floor",
+        "te": "రెండవ అంతస్తు",
+        "hi": "दूसरी मंजिल"
+      },
+      "corridor": {
+        "en": "Specialist Consultation Corridor",
+        "te": "స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్",
+        "hi": "विशेषज्ञ परामर्श कॉरिडोर"
+      }
+    },
+    {
+      "id": "third",
+      "level": 3,
+      "name": {
+        "en": "Third Floor",
+        "te": "మూడవ అంతస్తు",
+        "hi": "तीसरी मंजिल"
+      },
+      "corridor": {
+        "en": "Inpatient Corridor",
+        "te": "ఇన్‌పేషెంట్ కారిడార్",
+        "hi": "इनपेशेंट कॉरिडोर"
+      }
+    }
+  ],
+  "destinations": [
+    {
+      "id": "registration",
+      "floor": "ground",
+      "roomOrCounter": "Counter 1",
+      "policy": "public",
+      "name": {
+        "en": "Registration Counter 1",
+        "te": "రిజిస్ట్రేషన్ కౌంటర్ 1",
+        "hi": "रजिस्ट्रेशन काउंटर 1"
+      },
+      "aliases": [
+        "registration",
+        "registration counter",
+        "registration counter 1",
+        "counter 1",
+        "op registration",
+        "opd registration",
+        "register",
+        "token",
+        "appointment desk",
+        "రిజిస్ట్రేషన్",
+        "నమోదు",
+        "రిజిస్ట్రేషన్ కౌంటర్",
+        "కౌంటర్ 1",
+        "रजिस्ट्रेशन",
+        "पंजीकरण",
+        "रजिस्ट्रेशन काउंटर",
+        "काउंटर 1",
+        "parchi",
+        "namodu"
+      ]
+    },
+    {
+      "id": "pharmacy",
+      "floor": "ground",
+      "roomOrCounter": "Counter 2",
+      "policy": "public",
+      "name": {
+        "en": "Pharmacy Counter 2",
+        "te": "ఫార్మసీ కౌంటర్ 2",
+        "hi": "फार्मेसी काउंटर 2"
+      },
+      "aliases": [
+        "pharmacy",
+        "pharmacy counter",
+        "pharmacy counter 2",
+        "counter 2",
+        "medicine",
+        "medicines",
+        "medical shop",
+        "chemist",
+        "drug store",
+        "ఫార్మసీ",
+        "మందుల షాప్",
+        "మందులు",
+        "फार्मेसी",
+        "दवा",
+        "दवाई",
+        "दवाखाना",
+        "मेडिकल स्टोर",
+        "dawai",
+        "dava",
+        "mandulu",
+        "mandula shop"
+      ]
+    },
+    {
+      "id": "emergency",
+      "floor": "ground",
+      "roomOrCounter": "Room E01",
+      "policy": "emergency",
+      "name": {
+        "en": "Emergency Department — Room E01",
+        "te": "ఎమర్జెన్సీ విభాగం — గది E01",
+        "hi": "आपातकालीन विभाग (इमरजेंसी) — कमरा E01"
+      },
+      "aliases": [
+        "emergency department",
+        "emergency room",
+        "emergency ward",
+        "emergency",
+        "room e01",
+        "e01",
+        "casualty",
+        "trauma",
+        "trauma centre",
+        "trauma center",
+        "ఎమర్జెన్సీ",
+        "ఎమర్జెన్సీ విభాగం",
+        "అత్యవసర విభాగం",
+        "ఇమర్జెన్సీ",
+        "इमरजेंसी",
+        "इमरजेंसी विभाग",
+        "आपातकालीन विभाग"
+      ]
+    },
+    {
+      "id": "general-enquiry",
+      "floor": "ground",
+      "roomOrCounter": "Counter 3",
+      "policy": "public",
+      "name": {
+        "en": "General Enquiry Counter 3",
+        "te": "జనరల్ ఎంక్వైరీ కౌంటర్ 3",
+        "hi": "सामान्य पूछताछ (जनरल इन्क्वायरी) काउंटर 3"
+      },
+      "aliases": [
+        "general enquiry",
+        "general inquiry",
+        "enquiry",
+        "inquiry",
+        "enquiry counter",
+        "enquiry counter 3",
+        "counter 3",
+        "help desk",
+        "information desk",
+        "info desk",
+        "reception help",
+        "విచారణ",
+        "జనరల్ ఎంక్వైరీ",
+        "ఎంక్వైరీ",
+        "హెల్ప్ డెస్క్",
+        "पूछताछ",
+        "जनरल इन्क्वायरी",
+        "इन्क्वायरी",
+        "हेल्प डेस्क",
+        "poochtach"
+      ]
+    },
+    {
+      "id": "blood-lab",
+      "floor": "first",
+      "roomOrCounter": "Room 105",
+      "policy": "public",
+      "name": {
+        "en": "Blood Laboratory — Room 105",
+        "te": "బ్లడ్ లాబొరేటరీ — గది 105",
+        "hi": "ब्लड लैबोरेटरी — कमरा 105"
+      },
+      "aliases": [
+        "blood laboratory",
+        "blood lab",
+        "blood test",
+        "blood tests",
+        "blood testing",
+        "blood sample test",
+        "blood test centre",
+        "blood test center",
+        "blood collection",
+        "pathology",
+        "pathology lab",
+        "sample collection",
+        "room 105",
+        "105",
+        "బ్లడ్ ల్యాబ్",
+        "బ్లడ్ లాబొరేటరీ",
+        "బ్లడ్ టెస్ట్",
+        "బ్లడ్ టెస్టులు",
+        "రక్త పరీక్ష",
+        "రక్త పరీక్షలు",
+        "రక్త పరీక్షల కోసం",
+        "రక్త పరీక్షల ల్యాబ్",
+        "ब्लड लैब",
+        "ब्लड टेस्ट",
+        "खून की जांच",
+        "रक्त जांच",
+        "रक्त परीक्षण",
+        "khun ki jaanch",
+        "khoon ki jaanch",
+        "rakta pariksha",
+        "rakta parikshalu",
+        "blood test ekkada"
+      ]
+    },
+    {
+      "id": "x-ray",
+      "floor": "first",
+      "roomOrCounter": "Room 106",
+      "policy": "public",
+      "name": {
+        "en": "X-ray — Room 106",
+        "te": "ఎక్స్-రే — గది 106",
+        "hi": "एक्स-रे — कमरा 106"
+      },
+      "aliases": [
+        "x-ray",
+        "xray",
+        "x ray",
+        "radiography",
+        "room 106",
+        "106",
+        "ఎక్స్-రే",
+        "ఎక్స్ రే",
+        "ఎక్సరే",
+        "ఎక్స్రే",
+        "एक्स-रे",
+        "एक्स रे",
+        "एक्सरे"
+      ]
+    },
+    {
+      "id": "ct-scan",
+      "floor": "first",
+      "roomOrCounter": "Room 107",
+      "policy": "public",
+      "name": {
+        "en": "CT Scan — Room 107",
+        "te": "సిటి స్కాన్ — గది 107",
+        "hi": "सीटी स्कैन — कमरा 107"
+      },
+      "aliases": [
+        "ct scan",
+        "ct-scan",
+        "ct",
+        "cat scan",
+        "room 107",
+        "107",
+        "సిటి స్కాన్",
+        "సిటీ స్కాన్",
+        "సీటి స్కాన్",
+        "సీటీ స్కాన్",
+        "सीटी स्कैन",
+        "सिटी स्कैन"
+      ]
+    },
+    {
+      "id": "mri-scan",
+      "floor": "first",
+      "roomOrCounter": "Room 108",
+      "policy": "public",
+      "name": {
+        "en": "MRI Scan — Room 108",
+        "te": "ఎంఆర్ఐ స్కాన్ — గది 108",
+        "hi": "एमआरआई स्कैन — कमरा 108"
+      },
+      "aliases": [
+        "mri scan",
+        "mri-scan",
+        "mri",
+        "room 108",
+        "108",
+        "ఎంఆర్ఐ",
+        "ఎంఆర్ఐ స్కాన్",
+        "ఎం ఆర్ ఐ",
+        "ఎం ఆర్ ఐ స్కాన్",
+        "एमआरआई",
+        "एमआरआई स्कैन"
+      ]
+    },
+    {
+      "id": "ultrasound",
+      "floor": "first",
+      "roomOrCounter": "Room 109",
+      "policy": "public",
+      "name": {
+        "en": "Ultrasound — Room 109",
+        "te": "అల్ట్రాసౌండ్ — గది 109",
+        "hi": "अल्ट्रासाउंड — कमरा 109"
+      },
+      "aliases": [
+        "ultrasound",
+        "ultra sound",
+        "sonography",
+        "usg",
+        "sono",
+        "room 109",
+        "109",
+        "అల్ట్రాసౌండ్",
+        "అల్ట్రాసౌండ్ స్కాన్",
+        "అల్ట్రా సౌండ్",
+        "సోనోగ్రఫీ",
+        "अल्ट्रासाउंड",
+        "सोनोग्राफी"
+      ]
+    },
+    {
+      "id": "cardiology",
+      "floor": "second",
+      "roomOrCounter": "Room 201",
+      "policy": "public",
+      "name": {
+        "en": "Cardiology — Room 201",
+        "te": "కార్డియాలజీ — గది 201",
+        "hi": "कार्डियोलॉजी (हृदय रोग) — कमरा 201"
+      },
+      "aliases": [
+        "cardiology",
+        "cardiologist",
+        "heart specialist",
+        "heart doctor",
+        "heart clinic",
+        "room 201",
+        "201",
+        "కార్డియాలజీ",
+        "గుండె వైద్యం",
+        "గుండె డాక్టర్",
+        "कार्डियोलॉजी",
+        "दिल के डॉक्टर",
+        "हृदय रोग",
+        "dil ka doctor",
+        "gunde doctor"
+      ]
+    },
+    {
+      "id": "general-medicine",
+      "floor": "second",
+      "roomOrCounter": "Room 202",
+      "policy": "public",
+      "name": {
+        "en": "General Medicine — Room 202",
+        "te": "జనరల్ మెడిసిన్ — గది 202",
+        "hi": "जनरल मेडिसिन — कमरा 202"
+      },
+      "aliases": [
+        "general medicine",
+        "general physician",
+        "physician",
+        "medicine department",
+        "internal medicine",
+        "room 202",
+        "202",
+        "జనరల్ మెడిసిన్",
+        "సాధారణ వైద్యం",
+        "जनरल मेडिसिन",
+        "सामान्य चिकित्सा"
+      ]
+    },
+    {
+      "id": "orthopaedics",
+      "floor": "second",
+      "roomOrCounter": "Room 203",
+      "policy": "public",
+      "name": {
+        "en": "Orthopaedics — Room 203",
+        "te": "ఆర్థోపెడిక్స్ — గది 203",
+        "hi": "ऑर्थोपेडिक्स (हड्डी रोग) — कमरा 203"
+      },
+      "aliases": [
+        "orthopaedics",
+        "orthopedics",
+        "ortho",
+        "orthopaedic",
+        "orthopedic",
+        "bone doctor",
+        "bone specialist",
+        "room 203",
+        "203",
+        "ఆర్థోపెడిక్స్",
+        "ఎముకల డాక్టర్",
+        "ఎముకల విభాగం",
+        "ऑर्थोपेडिक्स",
+        "हड्डी रोग",
+        "हड्डी के डॉक्टर",
+        "haddi doctor",
+        "emukala doctor"
+      ]
+    },
+    {
+      "id": "paediatrics",
+      "floor": "second",
+      "roomOrCounter": "Room 204",
+      "policy": "public",
+      "name": {
+        "en": "Paediatrics — Room 204",
+        "te": "పీడియాట్రిక్స్ — గది 204",
+        "hi": "पीडियाट्रिक्स (बाल रोग) — कमरा 204"
+      },
+      "aliases": [
+        "paediatrics",
+        "pediatrics",
+        "paediatric",
+        "pediatric",
+        "paediatrician",
+        "pediatrician",
+        "child specialist",
+        "children doctor",
+        "room 204",
+        "204",
+        "పీడియాట్రిక్స్",
+        "పిల్లల డాక్టర్",
+        "పిల్లల వైద్యుడు",
+        "పిల్లల వైద్యులు",
+        "చిన్నపిల్లల డాక్టర్",
+        "చిన్నపిల్లల విభాగం",
+        "पीडियाट्रिक्स",
+        "बाल रोग",
+        "बच्चों के डॉक्टर",
+        "bacchon ka doctor",
+        "pillala doctor"
+      ]
+    },
+    {
+      "id": "neurology",
+      "floor": "second",
+      "roomOrCounter": "Room 205",
+      "policy": "public",
+      "name": {
+        "en": "Neurology — Room 205",
+        "te": "న్యూరాలజీ — గది 205",
+        "hi": "न्यूरोलॉजी (तंत्रिका रोग) — कमरा 205"
+      },
+      "aliases": [
+        "neurology",
+        "neurologist",
+        "neuro",
+        "brain doctor",
+        "nerve specialist",
+        "room 205",
+        "205",
+        "న్యూరాలజీ",
+        "న్యూరాలజిస్ట్",
+        "నరాల డాక్టర్",
+        "నరాల వైద్యుడు",
+        "నరాల వైద్యులు",
+        "మెదడు డాక్టర్",
+        "మెదడు విభాగం",
+        "न्यूरोलॉजी",
+        "दिमाग के डॉक्टर",
+        "नसों के डॉक्टर",
+        "dimag ka doctor",
+        "narala doctor"
+      ]
+    },
+    {
+      "id": "general-ward",
+      "floor": "third",
+      "roomOrCounter": "Room 301",
+      "policy": "staff-assisted",
+      "name": {
+        "en": "General Ward — Room 301",
+        "te": "జనరల్ వార్డు — గది 301",
+        "hi": "जनरल वार्ड — कमरा 301"
+      },
+      "aliases": [
+        "general ward",
+        "common ward",
+        "room 301",
+        "301",
+        "జనరల్ వార్డు",
+        "జనరల్ వార్డ్",
+        "సాధారణ వార్డు",
+        "जनरल वार्ड",
+        "सामान्य वार्ड"
+      ]
+    },
+    {
+      "id": "private-ward",
+      "floor": "third",
+      "roomOrCounter": "Room 302",
+      "policy": "staff-assisted",
+      "name": {
+        "en": "Private Ward — Room 302",
+        "te": "ప్రైవేట్ వార్డు — గది 302",
+        "hi": "प्राइवेट वार्ड — कमरा 302"
+      },
+      "aliases": [
+        "private ward",
+        "private room",
+        "special ward",
+        "deluxe ward",
+        "room 302",
+        "302",
+        "ప్రైవేట్ వార్డు",
+        "ప్రైవేట్ వార్డ్",
+        "ప్రైవేట్ గది",
+        "प्राइवेट वार्ड",
+        "प्राइवेट रूम"
+      ]
+    },
+    {
+      "id": "icu",
+      "floor": "third",
+      "roomOrCounter": "Room 303",
+      "policy": "staff-assisted",
+      "name": {
+        "en": "ICU — Room 303",
+        "te": "ఐసియు (ICU) — గది 303",
+        "hi": "आईसीयू (ICU) — कमरा 303"
+      },
+      "aliases": [
+        "icu",
+        "intensive care",
+        "intensive care unit",
+        "critical care",
+        "room 303",
+        "303",
+        "ఐసియు",
+        "ఐసీయూ",
+        "आईसीयू"
+      ]
+    },
+    {
+      "id": "operation-theatre",
+      "floor": "third",
+      "roomOrCounter": "Room 304",
+      "policy": "restricted",
+      "name": {
+        "en": "Operation Theatre — Room 304",
+        "te": "ఆపరేషన్ థియేటర్ — గది 304",
+        "hi": "ऑपरेशन थिएटर — कमरा 304"
+      },
+      "aliases": [
+        "operation theatre",
+        "operation theater",
+        "operating theatre",
+        "operating theater",
+        "operating room",
+        "surgery room",
+        "ot",
+        "o.t.",
+        "room 304",
+        "304",
+        "ఆపరేషన్ థియేటర్",
+        "ఓటీ",
+        "ऑपरेशन थिएटर",
+        "ओटी"
+      ]
+    }
+  ],
+  "ambiguousGroups": [
+    {
+      "id": "scan-centre",
+      "triggers": [
+        "scan centre",
+        "scan center",
+        "scanning centre",
+        "scanning center",
+        "scan room",
+        "scan",
+        "scanning",
+        "imaging",
+        "radiology",
+        "స్కాన్ సెంటర్",
+        "స్కాన్",
+        "స్కానింగ్",
+        "स्कैन सेंटर",
+        "स्कैन",
+        "जांच केंद्र"
+      ],
+      "candidates": ["ct-scan", "mri-scan", "ultrasound", "x-ray"],
+      "prompt": {
+        "en": "Which scan do you need? Please choose CT Scan, MRI Scan, Ultrasound, or X-ray.",
+        "te": "మీకు ఏ స్కాన్ కావాలి? దయచేసి CT స్కాన్, MRI స్కాన్, అల్ట్రాసౌండ్ లేదా X-రే ఎంచుకోండి.",
+        "hi": "आपको कौन सा स्कैन करवाना है? कृपया सीटी स्कैन, एमआरआई स्कैन, अल्ट्रासाउंड या एक्स-रे चुनें।"
+      }
+    },
+    {
+      "id": "ward-generic",
+      "triggers": [
+        "ward",
+        "patient ward",
+        "wards",
+        "వార్డు",
+        "వార్డ్",
+        "वार्ड"
+      ],
+      "candidates": ["general-ward", "private-ward"],
+      "prompt": {
+        "en": "Which ward are you looking for: General Ward or Private Ward?",
+        "te": "మీరు ఏ వార్డుకు వెళ్లాలనుకుంటున్నారు: జనరల్ వార్డు లేదా ప్రైవేట్ వార్డు?",
+        "hi": "आप किस वार्ड में जाना चाहते हैं: जनरल वार्ड या प्राइवेट वार्ड?"
+      }
+    },
+    {
+      "id": "doctor-generic",
+      "triggers": [
+        "specialist",
+        "doctor",
+        "consultation",
+        "opd",
+        "which clinic",
+        "specialist clinic",
+        "డాక్టర్",
+        "వైద్యుడు",
+        "వైద్యులు",
+        "डॉक्टर"
+      ],
+      "candidates": ["cardiology", "general-medicine", "orthopaedics", "paediatrics", "neurology"],
+      "prompt": {
+        "en": "Which specialist department do you need: Cardiology, General Medicine, Orthopaedics, Paediatrics, or Neurology?",
+        "te": "మీకు ఏ స్పెషలిస్ట్ విభాగం కావాలి: కార్డియాలజీ, జనరల్ మెడిసిన్, ఆర్థోపెడిక్స్, పీడియాట్రిక్స్ లేదా న్యూరాలజీ?",
+        "hi": "आपको किस विशेषज्ञ विभाग में जाना है: कार्डियोलॉजी, जनरल मेडिसिन, ऑर्थोपेडिक्स, पीडियाट्रिक्स या न्यूरोलॉजी?"
+      }
+    },
+    {
+      "id": "test-generic",
+      "triggers": [
+        "test centre",
+        "test center",
+        "testing centre",
+        "testing center",
+        "diagnostic test",
+        "diagnostics",
+        "పరీక్ష",
+        "పరీక్షలు",
+        "టెస్ట్ సెంటర్",
+        "टेस्ट सेंटर"
+      ],
+      "candidates": ["blood-lab", "x-ray", "ct-scan", "mri-scan", "ultrasound"],
+      "prompt": {
+        "en": "Which diagnostic test do you need: Blood Laboratory, X-ray, CT Scan, MRI Scan, or Ultrasound?",
+        "te": "మీకు ఏ పరీక్ష కావాలి: బ్లడ్ లాబొరేటరీ, X-రే, CT స్కాన్, MRI స్కాన్ లేదా అల్ట్రాసౌండ్?",
+        "hi": "आपको कौन सी जांच करवानी है: ब्लड लैबोरेटरी, एक्स-रे, सीटी स्कैन, एमआरआई स्कैन या अल्ट्रासाउंड?"
+      }
+    }
+  ],
+  "emergencyUrgentTriggers": [
+    "chest pain",
+    "heart attack",
+    "cardiac arrest",
+    "can't breathe",
+    "cannot breathe",
+    "not breathing",
+    "breathing difficulty",
+    "shortness of breath",
+    "unconscious",
+    "fainted",
+    "collapsed",
+    "bleeding",
+    "heavy bleeding",
+    "severe bleeding",
+    "accident",
+    "road accident",
+    "head injury",
+    "stroke",
+    "seizure",
+    "fits",
+    "poison",
+    "overdose",
+    "severe burn",
+    "medical emergency",
+    "urgent emergency",
+    "emergency help",
+    "need emergency",
+    "urgent help",
+    "critical condition",
+    "dying",
+    "ambulance",
+    "ఛాతీ నొప్పి",
+    "శ్వాస ఆడటం లేదు",
+    "శ్వాస తీసుకోలేకపోతున్నారు",
+    "రక్తస్రావం",
+    "ప్రమాదం",
+    "యాక్సిడెంట్",
+    "స్పృహ తప్పింది",
+    "అత్యవసర సహాయం",
+    "వెంటనే సహాయం",
+    "सीने में दर्द",
+    "सांस नहीं",
+    "सांस लेने में तकलीफ",
+    "खून बह रहा",
+    "एक्सीडेंट",
+    "दुर्घटना",
+    "बेहोश",
+    "आपातकालीन मदद",
+    "तुरंत मदद"
+  ]
+}

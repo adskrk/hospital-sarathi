@@ -1,0 +1,48 @@
+{
+  "languages": [
+    { "code": "en", "label": "English", "bcp47": "en-IN" },
+    { "code": "te", "label": "తెలుగు", "bcp47": "te-IN" },
+    { "code": "hi", "label": "हिन्दी", "bcp47": "hi-IN" }
+  ],
+  "strings": {
+    "en": {
+      "appTitle": "Hospital Sarathi",
+      "hospitalName": "New Age Hospitals",
+      "startingPointLabel": "Starting point: Main Reception",
+      "tapToSpeak": "Tap to Speak",
+      "listening": "Listening...",
+      "micHelper": "Ask for any department, scan, lab, or ward at New Age Hospitals.",
+      "emergencyFastPathBanner": "Urgent Emergency Guidance — Proceed immediately to Emergency Department (Room E01, Ground Floor).",
+      "staffAssistedNotice": "Visitor access is staff-assisted. Please check in at the Third Floor Inpatient Reception / Nurse Station; unrestricted entry is not permitted.",
+      "restrictedNotice": "Operation Theatre — Room 304 is a restricted clinical zone. Visitor navigation directions cannot be provided. Please contact General Enquiry Counter 3 or authorized hospital staff.",
+      "unknownMessage": "That location is not available in the New Age Hospitals directory. Please check with General Enquiry Counter 3 (Ground Floor) or hospital staff.",
+      "emptyQueryMessage": "Please say or enter the department, scan, lab, or ward you would like to visit."
+    },
+    "te": {
+      "appTitle": "హాస్పిటల్ సారథి",
+      "hospitalName": "న్యూ ఏజ్ హాస్పిటల్స్",
+      "startingPointLabel": "ప్రారంభ స్థానం: మెయిన్ రిసెప్షన్",
+      "tapToSpeak": "మాట్లాడటానికి నొక్కండి",
+      "listening": "వింటోంది...",
+      "micHelper": "న్యూ ఏజ్ హాస్పిటల్స్‌లోని ఏ విభాగం, స్కాన్, ల్యాబ్ లేదా వార్డు గురించైనా అడగండి.",
+      "emergencyFastPathBanner": "అత్యవసర మార్గదర్శకం — వెంటనే ఎమర్జెన్సీ విభాగం (గది E01, గ్రౌండ్ ఫ్లోర్) కు వెళ్లండి.",
+      "staffAssistedNotice": "విజిటర్ ప్రవేశానికి సిబ్బంది సహాయం తప్పనిసరి. దయచేసి మూడవ అంతస్తు ఇన్‌పేషెంట్ రిసెప్షన్ / నర్స్ స్టేషన్ వద్ద సంప్రదించండి; నేరుగా ప్రవేశం అనుమతించబడదు.",
+      "restrictedNotice": "ఆపరేషన్ థియేటర్ — గది 304 నియంత్రిత క్లినికల్ ప్రాంతం. సందర్శకులకు మార్గదర్శకాలు ఇవ్వబడవు. దయచేసి జనరల్ ఎంక్వైరీ కౌంటర్ 3 లేదా ఆసుపత్రి సిబ్బందిని సంప్రదించండి.",
+      "unknownMessage": "ఆ స్థలం న్యూ ఏజ్ హాస్పిటల్స్ డైరెక్టరీలో అందుబాటులో లేదు. దయచేసి జనరల్ ఎంక్వైరీ కౌంటర్ 3 (గ్రౌండ్ ఫ్లోర్) లేదా ఆసుపత్రి సిబ్బందిని సంప్రదించండి.",
+      "emptyQueryMessage": "దయచేసి మీరు వెళ్లాలనుకుంటున్న విభాగం, స్కాన్, ల్యాబ్ లేదా వార్డు పేరు చెప్పండి లేదా టైప్ చేయండి."
+    },
+    "hi": {
+      "appTitle": "हॉस्पिटल सारथी",
+      "hospitalName": "न्यू एज हॉस्पिटल्स",
+      "startingPointLabel": "प्रारंभिक स्थान: मुख्य रिसेप्शन",
+      "tapToSpeak": "बोलने के लिए टैप करें",
+      "listening": "सुन रहा है...",
+      "micHelper": "न्यू एज हॉस्पिटल्स में किसी भी विभाग, स्कैन, लैब या वार्ड के बारे में पूछें।",
+      "emergencyFastPathBanner": "तत्काल आपातकालीन मार्गदर्शन — तुरंत आपातकालीन विभाग (कमरा E01, भूतल) में जाएं।",
+      "staffAssistedNotice": "आगंतुकों का प्रवेश स्टाफ की सहायता से होता है। कृपया तीसरी मंजिल पर इनपेशेंट रिसेप्शन / नर्स स्टेशन पर संपर्क करें; बिना अनुमति प्रवेश की अनुमति नहीं है।",
+      "restrictedNotice": "ऑपरेशन थिएटर — कमरा 304 एक प्रतिबंधित क्लिनिकल क्षेत्र है। आगंतुकों को इसके लिए मार्ग निर्देश नहीं दिए जा सकते। कृपया सामान्य पूछताछ काउंटर 3 या अधिकृत अस्पताल स्टाफ से संपर्क करें।",
+      "unknownMessage": "यह स्थान न्यू एज हॉस्पिटल्स की निर्देशिका में उपलब्ध नहीं है। कृपया सामान्य पूछताछ काउंटर 3 (भूतल) या अस्पताल स्टाफ से संपर्क करें।",
+      "emptyQueryMessage": "कृपया उस विभाग, स्कैन, लैब या वार्ड का नाम बोलें या लिखें जहां आप जाना चाहते हैं।"
+    }
+  }
+}

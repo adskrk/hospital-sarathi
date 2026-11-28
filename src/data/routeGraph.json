@@ -1,0 +1,121 @@
+{
+  "metadata": {
+    "hospitalName": "New Age Hospitals",
+    "isFictionalDemo": true,
+    "disclaimer": "Fictional demonstration route graph for New Age Hospitals. Not for real-world clinical or physical building navigation."
+  },
+  "nodes": [
+    {
+      "id": "main-reception",
+      "type": "landmark",
+      "floor": "ground",
+      "name": {
+        "en": "Main Reception",
+        "te": "మెయిన్ రిసెప్షన్",
+        "hi": "मुख्य रिसेप्शन"
+      }
+    },
+    {
+      "id": "lift-ground",
+      "type": "connector",
+      "floor": "ground",
+      "name": {
+        "en": "Ground Floor Central Lift & Staircase",
+        "te": "గ్రౌండ్ ఫ్లోర్ సెంట్రల్ లిఫ్ట్ & మెట్లు",
+        "hi": "भूतल सेंट्रल लिफ्ट और सीढ़ियां"
+      }
+    },
+    {
+      "id": "lift-first",
+      "type": "connector",
+      "floor": "first",
+      "name": {
+        "en": "First Floor Central Lift & Staircase",
+        "te": "మొదటి అంతస్తు సెంట్రల్ లిఫ్ట్ & మెట్లు",
+        "hi": "पहली मंजिल सेंट्रल लिफ्ट और सीढ़ियां"
+      }
+    },
+    {
+      "id": "lift-second",
+      "type": "connector",
+      "floor": "second",
+      "name": {
+        "en": "Second Floor Central Lift & Staircase",
+        "te": "రెండవ అంతస్తు సెంట్రల్ లిఫ్ట్ & మెట్లు",
+        "hi": "दूसरी मंजिल सेंट्रल लिफ्ट और सीढ़ियां"
+      }
+    },
+    {
+      "id": "lift-third",
+      "type": "connector",
+      "floor": "third",
+      "name": {
+        "en": "Third Floor Central Lift & Staircase",
+        "te": "మూడవ అంతస్తు సెంట్రల్ లిఫ్ట్ & మెట్లు",
+        "hi": "तीसरी मंजिल सेंट्रल लिफ्ट और सीढ़ियां"
+      }
+    },
+    {
+      "id": "inpatient-reception",
+      "type": "landmark",
+      "floor": "third",
+      "name": {
+        "en": "Third Floor Inpatient Reception / Nurse Station",
+        "te": "మూడవ అంతస్తు ఇన్‌పేషెంట్ రిసెప్షన్ / నర్స్ స్టేషన్",
+        "hi": "तीसरी मंजिल इनपेशेंट रिसेप्शन / नर्स स्टेशन"
+      }
+    },
+    { "id": "registration", "type": "destination", "floor": "ground" },
+    { "id": "pharmacy", "type": "destination", "floor": "ground" },
+    { "id": "emergency", "type": "destination", "floor": "ground" },
+    { "id": "general-enquiry", "type": "destination", "floor": "ground" },
+    { "id": "blood-lab", "type": "destination", "floor": "first" },
+    { "id": "x-ray", "type": "destination", "floor": "first" },
+    { "id": "ct-scan", "type": "destination", "floor": "first" },
+    { "id": "mri-scan", "type": "destination", "floor": "first" },
+    { "id": "ultrasound", "type": "destination", "floor": "first" },
+    { "id": "cardiology", "type": "destination", "floor": "second" },
+    { "id": "general-medicine", "type": "destination", "floor": "second" },
+    { "id": "orthopaedics", "type": "destination", "floor": "second" },
+    { "id": "paediatrics", "type": "destination", "floor": "second" },
+    { "id": "neurology", "type": "destination", "floor": "second" },
+    { "id": "general-ward", "type": "destination", "floor": "third" },
+    { "id": "private-ward", "type": "destination", "floor": "third" },
+    { "id": "icu", "type": "destination", "floor": "third" }
+  ],
+  "edges": [
+    ["main-reception", "general-enquiry"],
+    ["main-reception", "registration"],
+    ["main-reception", "pharmacy"],
+    ["main-reception", "emergency"],
+    ["main-reception", "lift-ground"],
+    ["general-enquiry", "lift-ground"],
+    ["registration", "lift-ground"],
+    ["pharmacy", "lift-ground"],
+    ["emergency", "lift-ground"],
+
+    ["lift-ground", "lift-first"],
+    ["lift-ground", "lift-second"],
+    ["lift-ground", "lift-third"],
+    ["lift-first", "lift-second"],
+    ["lift-first", "lift-third"],
+    ["lift-second", "lift-third"],
+
+    ["lift-first", "blood-lab"],
+    ["blood-lab", "x-ray"],
+    ["x-ray", "ct-scan"],
+    ["ct-scan", "mri-scan"],
+    ["mri-scan", "ultrasound"],
+
+    ["lift-second", "cardiology"],
+    ["cardiology", "general-medicine"],
+    ["general-medicine", "orthopaedics"],
+    ["orthopaedics", "paediatrics"],
+    ["paediatrics", "neurology"],
+
+    ["lift-third", "inpatient-reception"],
+    ["inpatient-reception", "general-ward"],
+    ["inpatient-reception", "private-ward"],
+    ["inpatient-reception", "icu"]
+  ]
+}
