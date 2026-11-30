@@ -50,13 +50,26 @@ export function useVoiceAssistant(initialLanguage = 'en') {
 
   useEffect(() => {
     let mounted = true;
-    getVoiceDiagnostics().then((diag) => {
-      if (mounted) {
-        setVoiceDiagnostics(diag);
-      }
-    });
+    const refreshDiagnostics = () => {
+      getVoiceDiagnostics().then((diag) => {
+        if (mounted) {
+          setVoiceDiagnostics(diag);
+        }
+      });
+    };
+
+    refreshDiagnostics();
+
+    const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+    if (synth && typeof synth.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', refreshDiagnostics);
+    }
+
     return () => {
       mounted = false;
+      if (synth && typeof synth.removeEventListener === 'function') {
+        synth.removeEventListener('voiceschanged', refreshDiagnostics);
+      }
       recognizerRef.current?.abort();
       stopSpeaking();
     };

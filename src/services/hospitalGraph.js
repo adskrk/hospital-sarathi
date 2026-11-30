@@ -81,17 +81,40 @@ function getLiftDirectionWord(fromLevel, toLevel, language) {
   return goingUp ? 'up' : 'down';
 }
 
-function formatNodeList(nodeIds, language) {
-  const names = nodeIds.map((id) => getGraphNodeLabel(id, language));
-  if (names.length === 0) return '';
-  if (names.length === 1) return names[0];
-  const joinWord = language === 'te' ? ' మరియు ' : language === 'hi' ? ' और ' : ', and ';
-  return `${names.slice(0, -1).join(', ')}${joinWord}${names[names.length - 1]}`;
+function getCorridorTurnStep(floorId, endLabel, language) {
+  if (floorId === 'first') {
+    if (language === 'te') {
+      return `కుడివైపు డయాగ్నోస్టిక్స్ కారిడార్‌లోకి తిరిగి ${endLabel} వద్దకు వెళ్లండి.`;
+    }
+    if (language === 'hi') {
+      return `दाईं ओर डायग्नोस्टिक्स कॉरिडोर में मुड़ें; आगे ${endLabel} है।`;
+    }
+    return `Turn right into the Diagnostics Corridor; ${endLabel} is ahead along the corridor.`;
+  }
+
+  if (floorId === 'second') {
+    if (language === 'te') {
+      return `ఎడమవైపు స్పెషలిస్ట్ కన్సల్టేషన్ కారిడార్‌లోకి తిరిగి ${endLabel} వద్దకు వెళ్లండి.`;
+    }
+    if (language === 'hi') {
+      return `बाईं ओर विशेषज्ञ परामर्श कॉरिडोर में मुड़ें; आगे ${endLabel} है।`;
+    }
+    return `Turn left into the Specialist Consultation Corridor; ${endLabel} is ahead along the corridor.`;
+  }
+
+  if (language === 'te') {
+    return `గ్రౌండ్ ఫ్లోర్ లాబీలోకి వెళ్లి ${endLabel} వద్దకు చేరుకోండి.`;
+  }
+  if (language === 'hi') {
+    return `भूतल लॉबी में बाहर निकलें और ${endLabel} पर पहुंचें।`;
+  }
+  return `Exit into the Ground Floor lobby and proceed to ${endLabel}.`;
 }
 
 /**
- * Generate consistent, localized step-by-step directions from any valid
- * starting node to any valid non-restricted destination using BFS.
+ * Generate concise, landmark-focused, localized step-by-step directions
+ * from any valid starting node to any valid non-restricted destination using BFS.
+ * Straight corridors are summarized in a single instruction without enumerating intermediate rooms.
  */
 export function generateRouteSteps(startId = 'main-reception', endId, language = 'en') {
   if (!endId || endId === 'operation-theatre') {
@@ -136,24 +159,23 @@ export function generateRouteSteps(startId = 'main-reception', endId, language =
     steps.push(`Start at ${startLabel} on the ${startFloor.name}.`);
   }
 
-  // Same-floor navigation
+  // Same-floor navigation: one concise straight-corridor instruction + arrival
   if (startNode.floor === endNode.floor) {
-    const intermediate = path.slice(1, -1).filter((id) => !id.startsWith('lift-'));
-    if (intermediate.length > 0) {
-      const via = formatNodeList(intermediate, language);
+    const passesMainReception = path.slice(1, -1).includes('main-reception');
+    if (passesMainReception) {
       if (language === 'te') {
-        steps.push(`${startFloor.corridor} గుండా ${via} దాటి ముందుకు నడవండి.`);
+        steps.push('మెయిన్ రిసెప్షన్ దాటి నేరుగా ముందుకు వెళ్లండి.');
       } else if (language === 'hi') {
-        steps.push(`${startFloor.corridor} में ${via} से आगे बढ़ें।`);
+        steps.push('मुख्य रिसेप्शन से आगे सीधे चलें।');
       } else {
-        steps.push(`Walk along the ${startFloor.corridor} past ${via}.`);
+        steps.push('Continue straight past Main Reception.');
       }
     } else if (language === 'te') {
-      steps.push(`${startFloor.corridor} వైపు ముందుకు నడవండి.`);
+      steps.push(`${startFloor.corridor} లో నేరుగా ముందుకు వెళ్లండి.`);
     } else if (language === 'hi') {
-      steps.push(`${startFloor.corridor} की ओर आगे बढ़ें।`);
+      steps.push(`${startFloor.corridor} में सीधे आगे बढ़ें।`);
     } else {
-      steps.push(`Walk along the ${startFloor.corridor}.`);
+      steps.push(`Continue straight along the ${startFloor.corridor}.`);
     }
 
     if (endNode.floor === 'third') {
@@ -178,34 +200,39 @@ export function generateRouteSteps(startId = 'main-reception', endId, language =
 
   // Multi-floor navigation via Central Lift & Staircase
   const liftOutIndex = path.findIndex((id) => id.startsWith('lift-'));
-  const liftInIndex = path.findLastIndex((id) => id.startsWith('lift-'));
   const beforeLift = path.slice(1, liftOutIndex);
-  const afterLift = path.slice(liftInIndex + 1, -1);
 
-  if (beforeLift.length > 0) {
-    const viaStart = formatNodeList(beforeLift, language);
+  if (beforeLift.includes('main-reception')) {
     if (language === 'te') {
-      steps.push(`${startFloor.corridor} గుండా ${viaStart} దాటి సెంట్రల్ లిఫ్ట్ & మెట్ల వద్దకు వెళ్లండి.`);
+      steps.push('మెయిన్ రిసెప్షన్ దాటి సెంట్రల్ లిఫ్ట్ & మెట్ల వద్దకు వెళ్లండి.');
     } else if (language === 'hi') {
-      steps.push(`${startFloor.corridor} में ${viaStart} से आगे बढ़ते हुए सेंट्रल लिफ्ट और सीढ़ियों तक जाएं।`);
+      steps.push('मुख्य रिसेप्शन से आगे सेंट्रल लिफ्ट और सीढ़ियों तक जाएं।');
     } else {
-      steps.push(`Walk along the ${startFloor.corridor} past ${viaStart} to the Central Lift & Staircase.`);
+      steps.push('Continue past Main Reception to the Central Lift & Staircase.');
+    }
+  } else if (beforeLift.length > 0) {
+    if (language === 'te') {
+      steps.push(`${startFloor.corridor} లో నేరుగా సెంట్రల్ లిఫ్ట్ & మెట్ల వద్దకు వెళ్లండి.`);
+    } else if (language === 'hi') {
+      steps.push(`${startFloor.corridor} में सीधे सेंट्रल लिफ्ट और सीढ़ियों तक जाएं।`);
+    } else {
+      steps.push(`Continue straight along the ${startFloor.corridor} to the Central Lift & Staircase.`);
     }
   } else if (language === 'te') {
-    steps.push(`${startFloor.name} లోని సెంట్రల్ లిఫ్ట్ & మెట్ల వద్దకు వెళ్లండి.`);
+    steps.push('సెంట్రల్ లిఫ్ట్ & మెట్ల వద్దకు వెళ్లండి.');
   } else if (language === 'hi') {
-    steps.push(`${startFloor.name} पर सेंट्रल लिफ्ट और सीढ़ियों तक जाएं।`);
+    steps.push('सेंट्रल लिफ्ट और सीढ़ियों तक जाएं।');
   } else {
-    steps.push(`Walk to the Central Lift & Staircase on the ${startFloor.name}.`);
+    steps.push('Go to the Central Lift & Staircase.');
   }
 
   const directionWord = getLiftDirectionWord(startFloor.level, endFloor.level, language);
   if (language === 'te') {
-    steps.push(`సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా ${directionWord} ${endFloor.name} (${endFloor.corridor}) కు వెళ్లండి.`);
+    steps.push(`సెంట్రల్ లిఫ్ట్ లేదా మెట్ల ద్వారా ${directionWord} ${endFloor.name} కు వెళ్లండి.`);
   } else if (language === 'hi') {
-    steps.push(`सेंट्रल लिफ्ट या सीढ़ियों से ${directionWord} ${endFloor.name} (${endFloor.corridor}) पर जाएं।`);
+    steps.push(`सेंट्रल लिफ्ट या सीढ़ियों से ${directionWord} ${endFloor.name} पर जाएं।`);
   } else {
-    steps.push(`Take the Central Lift or Staircase ${directionWord} to the ${endFloor.name} (${endFloor.corridor}).`);
+    steps.push(`Take the Central Lift or Staircase ${directionWord} to the ${endFloor.name}.`);
   }
 
   if (endNode.floor === 'third') {
@@ -222,22 +249,6 @@ export function generateRouteSteps(startId = 'main-reception', endId, language =
     return steps;
   }
 
-  if (afterLift.length > 0) {
-    const viaEnd = formatNodeList(afterLift, language);
-    if (language === 'te') {
-      steps.push(`బయటకు వచ్చి ${endFloor.corridor} లో ${viaEnd} దాటి ${endLabel} వద్దకు చేరుకోండి.`);
-    } else if (language === 'hi') {
-      steps.push(`बाहर निकलकर ${endFloor.corridor} में ${viaEnd} से आगे बढ़ें और ${endLabel} पर पहुंचें।`);
-    } else {
-      steps.push(`Exit into the ${endFloor.corridor}, continue past ${viaEnd}, and arrive at ${endLabel}.`);
-    }
-  } else if (language === 'te') {
-    steps.push(`బయటకు వచ్చి ${endFloor.corridor} లో ${endLabel} వద్దకు చేరుకోండి.`);
-  } else if (language === 'hi') {
-    steps.push(`बाहर निकलकर ${endFloor.corridor} में ${endLabel} पर पहुंचें।`);
-  } else {
-    steps.push(`Exit into the ${endFloor.corridor} and proceed to ${endLabel}.`);
-  }
-
+  steps.push(getCorridorTurnStep(endNode.floor, endLabel, language));
   return steps;
 }

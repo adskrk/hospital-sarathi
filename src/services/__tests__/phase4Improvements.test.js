@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildSpokenText, processNavigationQuery } from '../assistantCoordinator.js';
 import { findShortestPath, generateRouteSteps } from '../hospitalGraph.js';
 import { resolveNavigation } from '../navigationEngine.js';
 import { createSpeechRecognizer } from '../speechRecognition.js';
@@ -391,5 +392,168 @@ describe('Phase 4 — Route Graph, BFS Pathfinding & Starting-Location Navigatio
     expect(res.startingLocation.id).toBe('cardiology');
     expect(res.destination.id).toBe('emergency');
     expect(res.steps[0]).toMatch(/Cardiology/i);
+  });
+});
+
+describe('Concise Route Narration — Corridors, Turns, Floors & Arrival', () => {
+  it('summarizes a long straight corridor without enumerating intermediate rooms', () => {
+    const steps = generateRouteSteps('blood-lab', 'ultrasound', 'en');
+    const joined = steps.join(' ');
+
+    expect(steps).toHaveLength(3);
+    expect(joined).toMatch(/Continue straight along the Diagnostics Corridor/i);
+    expect(joined).toMatch(/Arrive at Ultrasound — Room 109/i);
+    // Must NOT enumerate intermediate rooms 106, 107, 108
+    expect(joined).not.toMatch(/106|107|108|X-ray|CT Scan|MRI Scan/i);
+
+    const teSteps = generateRouteSteps('cardiology', 'neurology', 'te');
+    const teJoined = teSteps.join(' ');
+    expect(teJoined).not.toMatch(/202|203|204/);
+
+    const hiSteps = generateRouteSteps('blood-lab', 'ultrasound', 'hi');
+    const hiJoined = hiSteps.join(' ');
+    expect(hiJoined).not.toMatch(/106|107|108/);
+  });
+
+  it('gives clear turn, floor-change, and arrival instructions without listing passed rooms', () => {
+    const toMri = generateRouteSteps('pharmacy', 'mri-scan', 'en');
+    const toMriJoined = toMri.join(' ');
+    expect(toMriJoined).toMatch(/Central Lift & Staircase/i);
+    expect(toMriJoined).toMatch(/up to the First Floor/i);
+    expect(toMriJoined).toMatch(/Turn right into the Diagnostics Corridor/i);
+    expect(toMriJoined).toMatch(/MRI Scan — Room 108/i);
+    expect(toMriJoined).not.toMatch(/105|106|107/);
+
+    const toNeuro = generateRouteSteps('ultrasound', 'neurology', 'en');
+    const toNeuroJoined = toNeuro.join(' ');
+    expect(toNeuroJoined).toMatch(/up to the Second Floor/i);
+    expect(toNeuroJoined).toMatch(/Turn left into the Specialist Consultation Corridor/i);
+    expect(toNeuroJoined).not.toMatch(/106|107|108|201|202|203|204/);
+  });
+
+  it('generates natural spoken responses in Telugu, Hindi, and English while keeping written steps unchanged', () => {
+    // Telugu: Cardiology -> CT Scan
+    const teRes = resolveNavigation('సిటీ స్కాన్ ఎక్కడ ఉంది?', {
+      language: 'te',
+      startingLocationId: 'cardiology'
+    });
+    const teSpoken = buildSpokenText(teRes);
+    expect(teSpoken).toMatch(/కార్డియాలజీ/);
+    expect(teSpoken).toMatch(/సెంట్రల్ లిఫ్ట్/);
+    expect(teSpoken).toMatch(/మొదటి అంతస్తు/);
+    expect(teSpoken).toMatch(/కుడివైపు/);
+    expect(teSpoken).toMatch(/డయాగ్నోస్టిక్స్ కారిడార్/);
+    expect(teSpoken).toMatch(/గది 107/);
+    expect(teSpoken).not.toMatch(/\?|1\.|Directions/i);
+    // Written steps remain untouched
+    expect(teRes.steps[0]).toMatch(/కార్డియాలజీ/);
+    expect(teRes.steps).toHaveLength(4);
+
+    // Default starting point: Main Reception
+    const defaultRes = resolveNavigation('Where is Pharmacy?', { language: 'en' });
+    const defaultSpoken = buildSpokenText(defaultRes);
+    expect(defaultSpoken).toMatch(/Main Reception/i);
+    expect(defaultSpoken).toMatch(/Counter 2/i);
+    expect(defaultSpoken).not.toMatch(/\?/);
+
+    // English multi-floor: Blood Lab -> Pharmacy
+    const enRes = resolveNavigation('From Blood Lab to Pharmacy', { language: 'en' });
+    const enSpoken = buildSpokenText(enRes);
+    expect(enSpoken).toMatch(/^For Pharmacy Counter 2/i);
+    expect(enSpoken).toMatch(/Central Lift down from Blood Laboratory/i);
+    expect(enSpoken).toMatch(/Ground Floor/i);
+    expect(enSpoken).toMatch(/Counter 2/i);
+    expect(enRes.steps[0]).toMatch(/^Start at Blood Laboratory/);
+
+    // Hindi multi-floor: Cardiology -> CT Scan
+    const hiRes = resolveNavigation('सीटी स्कैन कहाँ है?', {
+      language: 'hi',
+      startingLocationId: 'cardiology'
+    });
+    const hiSpoken = buildSpokenText(hiRes);
+    expect(hiSpoken).toMatch(/कार्डियोलॉजी/);
+    expect(hiSpoken).toMatch(/सेंट्रल लिफ्ट/);
+    expect(hiSpoken).toMatch(/पहली मंजिल/);
+    expect(hiSpoken).toMatch(/कमरा 107/);
+    expect(hiRes.steps).toHaveLength(4);
+  });
+
+  it('passes concise narration (not printed steps) to the live TTS call site', async () => {
+    const piperBodies = [];
+    const spokenUtterances = [];
+
+    class FakeAudio {
+      play() {
+        return Promise.resolve();
+      }
+      pause() {}
+    }
+
+    class FakeUtterance {
+      constructor(text) {
+        this.text = text;
+        this.lang = '';
+        this.voice = null;
+      }
+    }
+
+    const fakeWin = {
+      Audio: FakeAudio,
+      AbortController,
+      URL: {
+        createObjectURL: () => 'blob:test-tts',
+        revokeObjectURL: () => {}
+      },
+      fetch: async (_url, init) => {
+        if (init?.body) {
+          piperBodies.push(JSON.parse(init.body).text);
+        }
+        return {
+          ok: true,
+          status: 200,
+          blob: async () => new Blob([new Uint8Array([82, 73, 70, 70])], { type: 'audio/wav' })
+        };
+      },
+      SpeechSynthesisUtterance: FakeUtterance,
+      speechSynthesis: {
+        getVoices: () => [{ name: 'English India', lang: 'en-IN' }],
+        cancel: () => {},
+        speak: (u) => {
+          spokenUtterances.push(u.text);
+          u.onstart?.();
+          u.onend?.();
+        }
+      }
+    };
+
+    const teOutcome = await processNavigationQuery(
+      {
+        query: 'సిటీ స్కాన్ ఎక్కడ ఉంది?',
+        language: 'te',
+        startingLocationId: 'cardiology',
+        source: 'voice'
+      },
+      fakeWin
+    );
+
+    expect(piperBodies).toHaveLength(1);
+    expect(piperBodies[0]).toBe(teOutcome.spokenText);
+    expect(piperBodies[0]).not.toBe(teOutcome.result.steps.join(' '));
+    expect(piperBodies[0]).not.toMatch(/ప్రారంభించండి/);
+    expect(teOutcome.result.steps[0]).toMatch(/ప్రారంభించండి/);
+
+    const enOutcome = await processNavigationQuery(
+      {
+        query: 'From Blood Lab to Pharmacy',
+        language: 'en',
+        source: 'text'
+      },
+      fakeWin
+    );
+
+    expect(spokenUtterances).toHaveLength(1);
+    expect(spokenUtterances[0]).toBe(enOutcome.spokenText);
+    expect(spokenUtterances[0]).not.toBe(enOutcome.result.steps.join(' '));
+    expect(enOutcome.result.steps[0]).toMatch(/^Start at Blood Laboratory/);
   });
 });

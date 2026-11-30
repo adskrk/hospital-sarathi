@@ -1,16 +1,23 @@
 :root {
-  /* Color Palette - Accessible Clinical Calm */
-  --color-bg: #f4f7fb;
+  /* Color Palette - Modern Clinical Blue & White */
+  --color-bg: #eef5fc;
+  --color-bg-top: #f7fbff;
+  --color-bg-bottom: #e5effa;
   --color-surface: #ffffff;
-  --color-surface-muted: #eef3f9;
-  --color-border: #d4dfec;
+  --color-surface-glass: rgba(255, 255, 255, 0.9);
+  --color-surface-muted: #eef4fb;
+  --color-border: #cfe0f2;
 
-  --color-text: #10243e;
-  --color-text-muted: #4b617d;
+  --color-text: #0f2540;
+  --color-text-muted: #47607d;
 
   --color-primary: #0b63ce;
+  --color-primary-light: #2b82eb;
   --color-primary-hover: #084da3;
   --color-primary-soft: #e6f0fc;
+
+  --color-speaking: #0f766e;
+  --color-speaking-soft: #e6f7f5;
 
   --color-emergency: #b91c1c;
   --color-emergency-soft: #fef2f2;
@@ -19,14 +26,14 @@
   --color-restricted: #6b21a8;
   --color-restricted-soft: #f5f3ff;
 
-  /* Typography */
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', sans-serif;
+  /* Typography - Complete English, Telugu & Devanagari support */
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Noto Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* Radii & Shadows */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
   --radius-full: 9999px;
-  --shadow-sm: 0 2px 8px rgba(16, 36, 62, 0.06);
-  --shadow-md: 0 10px 28px rgba(16, 36, 62, 0.1);
+  --shadow-sm: 0 4px 14px rgba(15, 37, 64, 0.06);
+  --shadow-md: 0 14px 36px rgba(11, 99, 206, 0.1);
 }

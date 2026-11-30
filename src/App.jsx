@@ -1,4 +1,4 @@
-import { AlertCircle, MapPin, Mic, MicOff, Send, Square } from 'lucide-react';
+import { AlertCircle, HeartPulse, MapPin, Mic, MicOff, Send, Square } from 'lucide-react';
 import ResponseCard from './components/ResponseCard.jsx';
 import uiStrings from './data/uiStrings.json';
 import { useVoiceAssistant } from './hooks/useVoiceAssistant.js';
@@ -50,6 +50,7 @@ export default function App() {
     setStartingLocationId,
     startingLocations,
     isListening,
+    isProcessing,
     isSpeaking,
     interimTranscript,
     recognizedQuery,
@@ -77,13 +78,26 @@ export default function App() {
     submitTextQuery(textInput);
   };
 
+  const shellState = isListening
+    ? 'state-listening'
+    : isSpeaking
+      ? 'state-speaking'
+      : navResult?.isUrgentEmergency
+        ? 'state-emergency'
+        : 'state-idle';
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${shellState}`}>
       <header className="app-header">
         <div className="app-header-inner">
-          <div>
-            <h1 className="brand-title">{strings.appTitle}</h1>
-            <p className="brand-subtitle">{strings.hospitalName}</p>
+          <div className="brand-group">
+            <span className="brand-emblem" aria-hidden="true">
+              <HeartPulse size={22} />
+            </span>
+            <div>
+              <h1 className="brand-title">{strings.appTitle}</h1>
+              <p className="brand-subtitle">{strings.hospitalName}</p>
+            </div>
           </div>
 
           <div className="lang-switcher" role="group" aria-label="Language selector">
@@ -123,19 +137,31 @@ export default function App() {
             </select>
           </div>
 
-          <button
-            type="button"
-            className={`mic-primary-btn ${isListening ? 'listening' : ''}`}
-            onClick={toggleListening}
-            aria-label={isListening ? ui.tapToStop : strings.tapToSpeak}
-            aria-pressed={isListening}
+          <div
+            className={`mic-stage ${
+              isListening
+                ? 'listening'
+                : isProcessing
+                  ? 'processing'
+                  : isSpeaking
+                    ? 'speaking'
+                    : 'idle'
+            }`}
           >
-            {speechSupported ? (
-              <Mic size={44} aria-hidden="true" />
-            ) : (
-              <MicOff size={44} aria-hidden="true" />
-            )}
-          </button>
+            <button
+              type="button"
+              className={`mic-primary-btn ${isListening ? 'listening' : ''}`}
+              onClick={toggleListening}
+              aria-label={isListening ? ui.tapToStop : strings.tapToSpeak}
+              aria-pressed={isListening}
+            >
+              {speechSupported ? (
+                <Mic size={44} aria-hidden="true" />
+              ) : (
+                <MicOff size={44} aria-hidden="true" />
+              )}
+            </button>
+          </div>
 
           <p className="mic-primary-label">
             {isListening ? strings.listening : strings.tapToSpeak}
@@ -171,9 +197,7 @@ export default function App() {
               <AlertCircle size={16} aria-hidden="true" />
               <span>{ui.voiceOutputUnavailable(activeLangMeta?.label || language)}</span>
             </div>
-          ) : (
-            <p className="browser-honesty-note">{ui.browserNote}</p>
-          )}
+          ) : null}
         </section>
 
         <ResponseCard
