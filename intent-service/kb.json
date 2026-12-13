@@ -1,0 +1,1210 @@
+{
+ "prototype": true,
+ "note": "Requires clinical validation before real deployment.",
+ "entries": [
+  {
+   "id": "cardiology",
+   "text": "I have a heart problem"
+  },
+  {
+   "id": "cardiology",
+   "text": "I have heart pain"
+  },
+  {
+   "id": "cardiology",
+   "text": "my heart hurts and I feel breathless"
+  },
+  {
+   "id": "cardiology",
+   "text": "I have a heart-related medical problem"
+  },
+  {
+   "id": "cardiology",
+   "text": "I need to get my heart checked"
+  },
+  {
+   "id": "cardiology",
+   "text": "my heart beats very fast and I feel palpitations"
+  },
+  {
+   "id": "cardiology",
+   "text": "I need a heart checkup"
+  },
+  {
+   "id": "cardiology",
+   "text": "I want an ECG done and to see a heart specialist"
+  },
+  {
+   "id": "cardiology",
+   "text": "my father has heart disease and needs a cardiologist"
+  },
+  {
+   "id": "cardiology",
+   "text": "high cholesterol and a possible heart blockage"
+  },
+  {
+   "id": "cardiology",
+   "text": "I had bypass surgery and need a follow up"
+  },
+  {
+   "id": "cardiology",
+   "text": "my heart feels weak and I get tired quickly"
+  },
+  {
+   "id": "cardiology",
+   "text": "मुझे दिल की बीमारी है"
+  },
+  {
+   "id": "cardiology",
+   "text": "मेरा दिल बहुत तेज धड़कता है"
+  },
+  {
+   "id": "cardiology",
+   "text": "दिल का चेकअप कराना है"
+  },
+  {
+   "id": "cardiology",
+   "text": "हार्ट की समस्या है कहाँ जाऊं"
+  },
+  {
+   "id": "cardiology",
+   "text": "हार्ट रिलेटेड इश्यूज के लिए कहाँ जाऊं"
+  },
+  {
+   "id": "cardiology",
+   "text": "हार्ट की समस्या है कहाँ जाना चाहिए"
+  },
+  {
+   "id": "cardiology",
+   "text": "मुझे हार्ट प्रॉब्लम है"
+  },
+  {
+   "id": "cardiology",
+   "text": "हार्ट चेकअप कहाँ होगा"
+  },
+  {
+   "id": "cardiology",
+   "text": "मुझे ईसीजी करवाना है"
+  },
+  {
+   "id": "cardiology",
+   "text": "पिताजी को हृदय रोग है उन्हें दिखाना है"
+  },
+  {
+   "id": "cardiology",
+   "text": "నాకు గుండె సమస్య ఉంది"
+  },
+  {
+   "id": "cardiology",
+   "text": "నా గుండె చాలా వేగంగా కొట్టుకుంటోంది"
+  },
+  {
+   "id": "cardiology",
+   "text": "గుండె చెకప్ చేయించుకోవాలి"
+  },
+  {
+   "id": "cardiology",
+   "text": "నాన్నకు గుండె జబ్బు ఉంది ఎక్కడ చూపించాలి"
+  },
+  {
+   "id": "cardiology",
+   "text": "ఈసీజీ తీయించుకోవాలి"
+  },
+  {
+   "id": "cardiology",
+   "text": "naaku gunde problem undi"
+  },
+  {
+   "id": "cardiology",
+   "text": "gunde sambandhinchina samasya undi"
+  },
+  {
+   "id": "cardiology",
+   "text": "dil ki problem hai kahan dikhana hai"
+  },
+  {
+   "id": "cardiology",
+   "text": "heart ki dikkat hai doctor ko dikhana hai"
+  },
+  {
+   "id": "cardiology",
+   "text": "heart related issues keliye kahan javu"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "I fractured my hand"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "my leg is broken"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "I have a broken arm"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "I have a broken bone and need an x-ray and treatment"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "my arm is broken"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "I have a bone fracture and need treatment"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "my arm is in plaster and I need a follow up"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "I have severe knee pain when walking"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "I have severe back pain and cannot bend"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "I twisted my ankle and it is swollen"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "my shoulder is dislocated"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "joint pain and arthritis in my knees"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "I fell down and hurt my wrist"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "slipped disc and spine problem"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "I cannot lift my arm after the injury"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "ligament injury while playing football"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "my hand was broken where should I reach"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "मेरा हाथ टूट गया है"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "पैर में फ्रैक्चर हुआ है"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "हड्डी टूट गई है"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "घुटने में बहुत दर्द है"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "कमर दर्द की वजह से चल नहीं पा रहा"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "कंधा उतर गया है"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "गिरने से कलाई में चोट लगी है"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "जोड़ों का दर्द है"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "पैर में मोच आ गई है"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "मेरा हाथ फ्रैक्चर हुआ कहा जा"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "నా చేయి విరిగింది"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "కాలు ఫ్రాక్చర్ అయింది"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "ఎముక విరిగింది"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "మోకాలి నొప్పి ఎక్కువగా ఉంది"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "నడుము నొప్పి భరించలేకపోతున్నాను"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "భుజం నొప్పిగా ఉంది"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "కీళ్ల నొప్పులు ఉన్నాయి"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "కింద పడి చేతికి దెబ్బ తగిలింది"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "కాలు బెణికింది"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "naaku cheyyi virigindi"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "cheyyi fracture ayyindi ekkadiki vellali"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "pair mein fracture hua hai kahan jaana chahiye"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "haddi toot gayi hai"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "ghutne mein dard hai"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "kamar dard bahut hai"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "mokalu noppi ga undi"
+  },
+  {
+   "id": "orthopaedics",
+   "text": "emuka virigindi"
+  },
+  {
+   "id": "neurology",
+   "text": "I have severe headaches"
+  },
+  {
+   "id": "neurology",
+   "text": "I get migraines very often"
+  },
+  {
+   "id": "neurology",
+   "text": "I feel dizzy and lose my balance"
+  },
+  {
+   "id": "neurology",
+   "text": "my hands shake and tremble"
+  },
+  {
+   "id": "neurology",
+   "text": "I have numbness in my fingers and legs"
+  },
+  {
+   "id": "neurology",
+   "text": "I have epilepsy and need a follow up"
+  },
+  {
+   "id": "neurology",
+   "text": "my father keeps forgetting things"
+  },
+  {
+   "id": "neurology",
+   "text": "I have a nerve problem"
+  },
+  {
+   "id": "neurology",
+   "text": "I have a brain problem"
+  },
+  {
+   "id": "neurology",
+   "text": "tingling and weakness in my arms"
+  },
+  {
+   "id": "neurology",
+   "text": "मुझे बहुत सिर दर्द होता है"
+  },
+  {
+   "id": "neurology",
+   "text": "माइग्रेन की समस्या है"
+  },
+  {
+   "id": "neurology",
+   "text": "मुझे चक्कर आते हैं"
+  },
+  {
+   "id": "neurology",
+   "text": "हाथ पैर सुन्न हो जाते हैं"
+  },
+  {
+   "id": "neurology",
+   "text": "दिमाग की समस्या है"
+  },
+  {
+   "id": "neurology",
+   "text": "मिर्गी के दौरे आते हैं"
+  },
+  {
+   "id": "neurology",
+   "text": "हाथ कांपते हैं"
+  },
+  {
+   "id": "neurology",
+   "text": "नसों में दर्द रहता है"
+  },
+  {
+   "id": "neurology",
+   "text": "నాకు తరచుగా తలనొప్పి వస్తోంది"
+  },
+  {
+   "id": "neurology",
+   "text": "తల తిరుగుతోంది"
+  },
+  {
+   "id": "neurology",
+   "text": "చేతులు కాళ్లు మొద్దుబారుతున్నాయి"
+  },
+  {
+   "id": "neurology",
+   "text": "మెదడు సమస్య ఉంది"
+  },
+  {
+   "id": "neurology",
+   "text": "మైగ్రేన్ సమస్య ఉంది"
+  },
+  {
+   "id": "neurology",
+   "text": "నరాల బలహీనత ఉంది"
+  },
+  {
+   "id": "neurology",
+   "text": "చేతులు వణుకుతున్నాయి"
+  },
+  {
+   "id": "neurology",
+   "text": "naaku thala noppi ekkuva ga undi"
+  },
+  {
+   "id": "neurology",
+   "text": "sir dard rehta hai kahan jaun"
+  },
+  {
+   "id": "neurology",
+   "text": "chakkar aate hain"
+  },
+  {
+   "id": "neurology",
+   "text": "medadu samasya undi"
+  },
+  {
+   "id": "neurology",
+   "text": "naralu noppi ga undi"
+  },
+  {
+   "id": "general-medicine",
+   "text": "I have a fever"
+  },
+  {
+   "id": "general-medicine",
+   "text": "I have a cold and cough"
+  },
+  {
+   "id": "general-medicine",
+   "text": "I have stomach pain and vomiting"
+  },
+  {
+   "id": "general-medicine",
+   "text": "I have loose motions"
+  },
+  {
+   "id": "general-medicine",
+   "text": "I need to check my sugar and diabetes"
+  },
+  {
+   "id": "general-medicine",
+   "text": "my blood pressure is high"
+  },
+  {
+   "id": "general-medicine",
+   "text": "I have body pain and weakness"
+  },
+  {
+   "id": "general-medicine",
+   "text": "I am not feeling well"
+  },
+  {
+   "id": "general-medicine",
+   "text": "I want a general checkup"
+  },
+  {
+   "id": "general-medicine",
+   "text": "I have acidity and gas problems"
+  },
+  {
+   "id": "general-medicine",
+   "text": "मुझे बुखार है"
+  },
+  {
+   "id": "general-medicine",
+   "text": "खांसी जुकाम हो गया है"
+  },
+  {
+   "id": "general-medicine",
+   "text": "पेट दर्द और उल्टी हो रही है"
+  },
+  {
+   "id": "general-medicine",
+   "text": "दस्त हो रहे हैं"
+  },
+  {
+   "id": "general-medicine",
+   "text": "शुगर की जांच और इलाज कराना है"
+  },
+  {
+   "id": "general-medicine",
+   "text": "बीपी बढ़ा हुआ है"
+  },
+  {
+   "id": "general-medicine",
+   "text": "कमजोरी और बदन दर्द है"
+  },
+  {
+   "id": "general-medicine",
+   "text": "तबीयत ठीक नहीं है"
+  },
+  {
+   "id": "general-medicine",
+   "text": "सामान्य चेकअप करवाना है"
+  },
+  {
+   "id": "general-medicine",
+   "text": "నాకు జ్వరం వచ్చింది"
+  },
+  {
+   "id": "general-medicine",
+   "text": "దగ్గు జలుబు ఉంది"
+  },
+  {
+   "id": "general-medicine",
+   "text": "కడుపు నొప్పి వాంతులు అవుతున్నాయి"
+  },
+  {
+   "id": "general-medicine",
+   "text": "విరేచనాలు అవుతున్నాయి"
+  },
+  {
+   "id": "general-medicine",
+   "text": "షుగర్ ఉంది డాక్టర్‌కి చూపించుకోవాలి"
+  },
+  {
+   "id": "general-medicine",
+   "text": "బీపీ ఎక్కువగా ఉంది"
+  },
+  {
+   "id": "general-medicine",
+   "text": "ఒళ్ళు నొప్పులు నీరసంగా ఉంది"
+  },
+  {
+   "id": "general-medicine",
+   "text": "ఆరోగ్యం బాగోలేదు"
+  },
+  {
+   "id": "general-medicine",
+   "text": "naaku jwaram vachindi"
+  },
+  {
+   "id": "general-medicine",
+   "text": "bukhar hai doctor ko dikhana hai"
+  },
+  {
+   "id": "general-medicine",
+   "text": "pet dard aur ulti ho rahi hai"
+  },
+  {
+   "id": "general-medicine",
+   "text": "tabiyat theek nahi hai"
+  },
+  {
+   "id": "general-medicine",
+   "text": "kadupu noppi ga undi"
+  },
+  {
+   "id": "paediatrics",
+   "text": "my child has a fever"
+  },
+  {
+   "id": "paediatrics",
+   "text": "my baby is not feeding properly"
+  },
+  {
+   "id": "paediatrics",
+   "text": "baby vaccination"
+  },
+  {
+   "id": "paediatrics",
+   "text": "newborn checkup"
+  },
+  {
+   "id": "paediatrics",
+   "text": "my son has a cough and cold"
+  },
+  {
+   "id": "paediatrics",
+   "text": "my daughter has stomach pain"
+  },
+  {
+   "id": "paediatrics",
+   "text": "my toddler is vomiting"
+  },
+  {
+   "id": "paediatrics",
+   "text": "I need a kids doctor"
+  },
+  {
+   "id": "paediatrics",
+   "text": "my infant cries a lot"
+  },
+  {
+   "id": "paediatrics",
+   "text": "मेरे बच्चे को बुखार है"
+  },
+  {
+   "id": "paediatrics",
+   "text": "बच्चे का टीकाकरण कराना है"
+  },
+  {
+   "id": "paediatrics",
+   "text": "नवजात शिशु का चेकअप"
+  },
+  {
+   "id": "paediatrics",
+   "text": "बेटी को खांसी है"
+  },
+  {
+   "id": "paediatrics",
+   "text": "बच्चा दूध नहीं पी रहा"
+  },
+  {
+   "id": "paediatrics",
+   "text": "बच्चों के डॉक्टर को दिखाना है"
+  },
+  {
+   "id": "paediatrics",
+   "text": "నా పిల్లవాడికి జ్వరం వచ్చింది"
+  },
+  {
+   "id": "paediatrics",
+   "text": "పాపకు టీకాలు వేయించాలి"
+  },
+  {
+   "id": "paediatrics",
+   "text": "పసిబిడ్డ చెకప్ చేయించాలి"
+  },
+  {
+   "id": "paediatrics",
+   "text": "మా అబ్బాయికి దగ్గు ఉంది"
+  },
+  {
+   "id": "paediatrics",
+   "text": "పిల్లల డాక్టర్ ఎక్కడ ఉంటారు"
+  },
+  {
+   "id": "paediatrics",
+   "text": "bachche ko bukhar hai"
+  },
+  {
+   "id": "paediatrics",
+   "text": "pillalaki jwaram vachindi"
+  },
+  {
+   "id": "paediatrics",
+   "text": "papa ki vaccine vesukovali"
+  },
+  {
+   "id": "paediatrics",
+   "text": "chinna pillala doctor ekkada"
+  },
+  {
+   "id": "blood-lab",
+   "text": "I need a blood test"
+  },
+  {
+   "id": "blood-lab",
+   "text": "I have to give a blood sample"
+  },
+  {
+   "id": "blood-lab",
+   "text": "fasting sugar test"
+  },
+  {
+   "id": "blood-lab",
+   "text": "I want to collect my lab report"
+  },
+  {
+   "id": "blood-lab",
+   "text": "urine test"
+  },
+  {
+   "id": "blood-lab",
+   "text": "CBC and thyroid test"
+  },
+  {
+   "id": "blood-lab",
+   "text": "the doctor asked me to get tests done"
+  },
+  {
+   "id": "blood-lab",
+   "text": "खून की जांच करवानी है"
+  },
+  {
+   "id": "blood-lab",
+   "text": "ब्लड टेस्ट कहाँ होता है"
+  },
+  {
+   "id": "blood-lab",
+   "text": "लैब से रिपोर्ट लेनी है"
+  },
+  {
+   "id": "blood-lab",
+   "text": "पेशाब की जांच करवानी है"
+  },
+  {
+   "id": "blood-lab",
+   "text": "सैंपल देना है"
+  },
+  {
+   "id": "blood-lab",
+   "text": "రక్త పరీక్ష చేయించుకోవాలి"
+  },
+  {
+   "id": "blood-lab",
+   "text": "బ్లడ్ టెస్ట్ ఎక్కడ"
+  },
+  {
+   "id": "blood-lab",
+   "text": "ల్యాబ్ రిపోర్ట్ తీసుకోవాలి"
+  },
+  {
+   "id": "blood-lab",
+   "text": "మూత్ర పరీక్ష చేయించాలి"
+  },
+  {
+   "id": "blood-lab",
+   "text": "రక్తం శాంపిల్ ఇవ్వాలి"
+  },
+  {
+   "id": "blood-lab",
+   "text": "blood test kahan hoga"
+  },
+  {
+   "id": "blood-lab",
+   "text": "raktha pariksha ekkada"
+  },
+  {
+   "id": "blood-lab",
+   "text": "report lena hai lab se"
+  },
+  {
+   "id": "pharmacy",
+   "text": "where can I buy medicines"
+  },
+  {
+   "id": "pharmacy",
+   "text": "I have a prescription to collect medicines"
+  },
+  {
+   "id": "pharmacy",
+   "text": "I need tablets from the medical shop"
+  },
+  {
+   "id": "pharmacy",
+   "text": "collect my medicines after consultation"
+  },
+  {
+   "id": "pharmacy",
+   "text": "दवाई कहाँ मिलेगी"
+  },
+  {
+   "id": "pharmacy",
+   "text": "पर्चे की दवा लेनी है"
+  },
+  {
+   "id": "pharmacy",
+   "text": "मेडिकल स्टोर कहाँ है"
+  },
+  {
+   "id": "pharmacy",
+   "text": "మందులు ఎక్కడ దొరుకుతాయి"
+  },
+  {
+   "id": "pharmacy",
+   "text": "ప్రిస్క్రిప్షన్ మందులు కావాలి"
+  },
+  {
+   "id": "pharmacy",
+   "text": "మెడికల్ షాపు ఎక్కడ ఉంది"
+  },
+  {
+   "id": "pharmacy",
+   "text": "dawai kahan milegi"
+  },
+  {
+   "id": "pharmacy",
+   "text": "mandulu ekkada techukovali"
+  },
+  {
+   "id": "registration",
+   "text": "I want to register as a new patient"
+  },
+  {
+   "id": "registration",
+   "text": "I want to book an appointment"
+  },
+  {
+   "id": "registration",
+   "text": "I need an OPD ticket"
+  },
+  {
+   "id": "registration",
+   "text": "I want to get my patient card made"
+  },
+  {
+   "id": "registration",
+   "text": "first time visit registration"
+  },
+  {
+   "id": "registration",
+   "text": "नया मरीज पंजीकरण कराना है"
+  },
+  {
+   "id": "registration",
+   "text": "अपॉइंटमेंट लेना है"
+  },
+  {
+   "id": "registration",
+   "text": "ओपीडी पर्ची बनवानी है"
+  },
+  {
+   "id": "registration",
+   "text": "कार्ड बनवाना है"
+  },
+  {
+   "id": "registration",
+   "text": "కొత్త రోగిగా నమోదు చేసుకోవాలి"
+  },
+  {
+   "id": "registration",
+   "text": "అపాయింట్మెంట్ బుక్ చేయాలి"
+  },
+  {
+   "id": "registration",
+   "text": "ఓపీ చీటీ తీసుకోవాలి"
+  },
+  {
+   "id": "registration",
+   "text": "registration kahan hota hai"
+  },
+  {
+   "id": "registration",
+   "text": "appointment book karna hai"
+  },
+  {
+   "id": "registration",
+   "text": "OP chiti ekkada teesukovali"
+  },
+  {
+   "id": "general-enquiry",
+   "text": "I do not know where to go"
+  },
+  {
+   "id": "general-enquiry",
+   "text": "I need some information"
+  },
+  {
+   "id": "general-enquiry",
+   "text": "where is the help desk"
+  },
+  {
+   "id": "general-enquiry",
+   "text": "who can guide me in the hospital"
+  },
+  {
+   "id": "general-enquiry",
+   "text": "मुझे समझ नहीं आ रहा कहाँ जाऊं"
+  },
+  {
+   "id": "general-enquiry",
+   "text": "मुझे जानकारी चाहिए"
+  },
+  {
+   "id": "general-enquiry",
+   "text": "पूछताछ काउंटर कहाँ है"
+  },
+  {
+   "id": "general-enquiry",
+   "text": "ఎక్కడికి వెళ్లాలో తెలియడం లేదు"
+  },
+  {
+   "id": "general-enquiry",
+   "text": "నాకు సమాచారం కావాలి"
+  },
+  {
+   "id": "general-enquiry",
+   "text": "విచారణ కౌంటర్ ఎక్కడ ఉంది"
+  },
+  {
+   "id": "x-ray",
+   "text": "I need an x-ray"
+  },
+  {
+   "id": "x-ray",
+   "text": "I have to get an x-ray of my chest"
+  },
+  {
+   "id": "x-ray",
+   "text": "मुझे एक्स-रे करवाना है"
+  },
+  {
+   "id": "x-ray",
+   "text": "ఎక్స్-రే తీయించుకోవాలి"
+  },
+  {
+   "id": "ct-scan",
+   "text": "I need a CT scan"
+  },
+  {
+   "id": "ct-scan",
+   "text": "doctor advised a CT scan of my head"
+  },
+  {
+   "id": "ct-scan",
+   "text": "सीटी स्कैन करवाना है"
+  },
+  {
+   "id": "ct-scan",
+   "text": "సిటీ స్కాన్ చేయించాలి"
+  },
+  {
+   "id": "mri-scan",
+   "text": "I need an MRI scan"
+  },
+  {
+   "id": "mri-scan",
+   "text": "doctor advised an MRI of my spine"
+  },
+  {
+   "id": "mri-scan",
+   "text": "एमआरआई करवाना है"
+  },
+  {
+   "id": "mri-scan",
+   "text": "ఎంఆర్ఐ స్కాన్ చేయించాలి"
+  },
+  {
+   "id": "ultrasound",
+   "text": "I need an ultrasound of my abdomen"
+  },
+  {
+   "id": "ultrasound",
+   "text": "I want to get a sonography done"
+  },
+  {
+   "id": "ultrasound",
+   "text": "अल्ट्रासाउंड करवाना है"
+  },
+  {
+   "id": "ultrasound",
+   "text": "అల్ట్రాసౌండ్ స్కాన్ చేయించాలి"
+  },
+  {
+   "id": "unsupported",
+   "text": "my eyes are red and my vision is blurry"
+  },
+  {
+   "id": "unsupported",
+   "text": "I need an eye doctor for cataract"
+  },
+  {
+   "id": "unsupported",
+   "text": "I have ear pain and hearing loss"
+  },
+  {
+   "id": "unsupported",
+   "text": "I have a throat infection and sinus problem"
+  },
+  {
+   "id": "unsupported",
+   "text": "I have a tooth ache and need a dentist"
+  },
+  {
+   "id": "unsupported",
+   "text": "skin rash and itching I need a dermatologist"
+  },
+  {
+   "id": "unsupported",
+   "text": "my hair is falling a lot"
+  },
+  {
+   "id": "unsupported",
+   "text": "I am pregnant and need a gynaecologist"
+  },
+  {
+   "id": "unsupported",
+   "text": "I have period problems"
+  },
+  {
+   "id": "unsupported",
+   "text": "kidney stones and urine infection"
+  },
+  {
+   "id": "unsupported",
+   "text": "I feel depressed and have anxiety"
+  },
+  {
+   "id": "unsupported",
+   "text": "I need cancer treatment and chemotherapy"
+  },
+  {
+   "id": "unsupported",
+   "text": "I have piles and need surgery"
+  },
+  {
+   "id": "unsupported",
+   "text": "आंख में दर्द और धुंधला दिखता है"
+  },
+  {
+   "id": "unsupported",
+   "text": "कान में दर्द है"
+  },
+  {
+   "id": "unsupported",
+   "text": "दांत में दर्द है डेंटिस्ट को दिखाना है"
+  },
+  {
+   "id": "unsupported",
+   "text": "त्वचा में खुजली और दाने हैं"
+  },
+  {
+   "id": "unsupported",
+   "text": "गर्भावस्था की जांच करवानी है"
+  },
+  {
+   "id": "unsupported",
+   "text": "गुर्दे की पथरी है"
+  },
+  {
+   "id": "unsupported",
+   "text": "కంటి సమస్య ఉంది కంటి డాక్టర్ కావాలి"
+  },
+  {
+   "id": "unsupported",
+   "text": "చెవి నొప్పిగా ఉంది"
+  },
+  {
+   "id": "unsupported",
+   "text": "పంటి నొప్పి ఉంది"
+  },
+  {
+   "id": "unsupported",
+   "text": "చర్మ సమస్య దురద ఉంది"
+  },
+  {
+   "id": "unsupported",
+   "text": "గర్భిణీ చెకప్ కోసం వచ్చాను"
+  },
+  {
+   "id": "unsupported",
+   "text": "కిడ్నీలో రాళ్లు ఉన్నాయి"
+  },
+  {
+   "id": "unsupported",
+   "text": "aankh mein dard hai"
+  },
+  {
+   "id": "unsupported",
+   "text": "kaan dard hai"
+  },
+  {
+   "id": "unsupported",
+   "text": "danth dard hai"
+  },
+  {
+   "id": "unsupported",
+   "text": "pallu noppi dentist ekkada"
+  },
+  {
+   "id": "unsupported",
+   "text": "kanti doctor ekkada untaru"
+  },
+  {
+   "id": "reject",
+   "text": "where is the cafeteria"
+  },
+  {
+   "id": "reject",
+   "text": "where is the parking"
+  },
+  {
+   "id": "reject",
+   "text": "which bus goes to the railway station"
+  },
+  {
+   "id": "reject",
+   "text": "what is the weather today"
+  },
+  {
+   "id": "reject",
+   "text": "tell me a joke"
+  },
+  {
+   "id": "reject",
+   "text": "who are you"
+  },
+  {
+   "id": "reject",
+   "text": "how are you"
+  },
+  {
+   "id": "reject",
+   "text": "what time is it"
+  },
+  {
+   "id": "reject",
+   "text": "where is the ATM"
+  },
+  {
+   "id": "reject",
+   "text": "my friend is a heart surgeon"
+  },
+  {
+   "id": "reject",
+   "text": "I bought a heart shaped balloon"
+  },
+  {
+   "id": "reject",
+   "text": "a movie about a broken heart"
+  },
+  {
+   "id": "reject",
+   "text": "I have a broken heart"
+  },
+  {
+   "id": "reject",
+   "text": "my heart is broken"
+  },
+  {
+   "id": "reject",
+   "text": "you broke my heart"
+  },
+  {
+   "id": "reject",
+   "text": "I am heartbroken"
+  },
+  {
+   "id": "reject",
+   "text": "this is a broken-heart story"
+  },
+  {
+   "id": "reject",
+   "text": "she broke his heart in the story"
+  },
+  {
+   "id": "reject",
+   "text": "how to cook rice"
+  },
+  {
+   "id": "reject",
+   "text": "what is the cricket score"
+  },
+  {
+   "id": "reject",
+   "text": "hello"
+  },
+  {
+   "id": "reject",
+   "text": "thank you"
+  },
+  {
+   "id": "reject",
+   "text": "where is the restroom"
+  },
+  {
+   "id": "reject",
+   "text": "कैफेटेरिया कहाँ है"
+  },
+  {
+   "id": "reject",
+   "text": "पार्किंग कहाँ है"
+  },
+  {
+   "id": "reject",
+   "text": "आज मौसम कैसा है"
+  },
+  {
+   "id": "reject",
+   "text": "कोई चुटकुला सुनाओ"
+  },
+  {
+   "id": "reject",
+   "text": "बस स्टैंड कहाँ है"
+  },
+  {
+   "id": "reject",
+   "text": "क्रिकेट स्कोर क्या है"
+  },
+  {
+   "id": "reject",
+   "text": "క్యాంటీన్ ఎక్కడ ఉంది"
+  },
+  {
+   "id": "reject",
+   "text": "పార్కింగ్ ఎక్కడ"
+  },
+  {
+   "id": "reject",
+   "text": "ఈ రోజు వాతావరణం ఎలా ఉంది"
+  },
+  {
+   "id": "reject",
+   "text": "జోక్ చెప్పు"
+  },
+  {
+   "id": "reject",
+   "text": "బస్ స్టాండ్ ఎక్కడ ఉంది"
+  },
+  {
+   "id": "reject",
+   "text": "canteen ekkada undi"
+  },
+  {
+   "id": "reject",
+   "text": "parking kahan hai"
+  }
+ ]
+}

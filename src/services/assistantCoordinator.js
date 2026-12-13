@@ -319,6 +319,7 @@ export async function processNavigationQuery(
     language = 'en',
     startingLocationId = 'main-reception',
     source = 'text',
+    semanticFallback,
     onSpokenText,
     onSpeechStart,
     onSpeechEnd,
@@ -326,7 +327,14 @@ export async function processNavigationQuery(
   } = {},
   win = globalThis
 ) {
-  const result = resolveNavigation(query, { language, startingLocationId });
+  let result = resolveNavigation(query, { language, startingLocationId });
+  // Optional semantic fallback: only after ALL deterministic layers said "unknown".
+  if (result.status === 'unknown' && typeof semanticFallback === 'function') {
+    const semantic = await semanticFallback(query, language, startingLocationId);
+    if (semantic) {
+      result = semantic;
+    }
+  }
   const spokenText = buildSpokenText(result);
 
   let speechOutcome = { spoken: false, reason: 'empty-text' };

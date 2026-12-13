@@ -1,6 +1,6 @@
 import directory from '../data/hospitalDirectory.json' with { type: 'json' };
 import uiStrings from '../data/uiStrings.json' with { type: 'json' };
-import { hasNaturalEmergencyPhrase, resolveNaturalIntent } from './intentUnderstanding.js';
+import { hasNaturalEmergencyPhrase, isFigurativeHeart, resolveNaturalIntent } from './intentUnderstanding.js';
 import {
   calculateRoute,
   getFloorInfo,
@@ -510,6 +510,57 @@ function buildDestinationResponse(
   };
 }
 
+function buildIntentClarification(candidateIds, language, startId, matchedBy) {
+  const candidates = candidateIds
+    .map((id) => DESTINATION_BY_ID.get(id))
+    .filter((dest) => dest && dest.policy !== 'restricted' && dest.policy !== 'emergency');
+  if (candidates.length < 2) return null;
+  return {
+    status: 'clarification_needed',
+    clarificationTarget: 'destination',
+    matchedBy,
+    language,
+    isUrgentEmergency: false,
+    requiresStaffAssistance: false,
+    policy: null,
+    startingLocation: formatStartingLocation(startId, language),
+    destination: null,
+    steps: [],
+    notice: null,
+    message:
+      language === 'te'
+        ? 'మీరు చెప్పిన దానికి ఈ విభాగాలు సరిపోవచ్చు. దయచేసి ఒకదాన్ని ఎంచుకోండి.'
+        : language === 'hi'
+          ? 'आपकी बात के लिए ये विभाग उपयुक्त हो सकते हैं। कृपया एक चुनें।'
+          : 'Based on what you said, one of these may help. Please choose one.',
+    options: candidates.map((dest) => formatDestination(dest, language))
+  };
+}
+
+/**
+ * Turn a semantic-service decision into a navigation result. The decision can only pick an
+ * EXISTING public destination id; routing is still computed by the verified graph engine.
+ * Returns null for anything else (the caller keeps the deterministic "unknown" result).
+ */
+export function resolveSemanticDecision(decision, { language = 'en', startingLocationId = 'main-reception' } = {}) {
+  if (!decision || typeof decision !== 'object') return null;
+  const lang = resolveLanguage(language);
+  const startId = normalizeStartingLocationId(startingLocationId);
+
+  if (decision.decision === 'route' && typeof decision.destinationId === 'string') {
+    const dest = DESTINATION_BY_ID.get(decision.destinationId);
+    if (!dest || dest.policy === 'restricted' || dest.policy === 'emergency') return null;
+    return {
+      ...buildDestinationResponse(dest, lang, { isUrgentEmergency: false, startingLocationId: startId }),
+      matchedBy: 'semantic'
+    };
+  }
+  if (decision.decision === 'clarify' && Array.isArray(decision.candidates)) {
+    return buildIntentClarification(decision.candidates, lang, startId, 'semantic');
+  }
+  return null;
+}
+
 /**
  * Resolve a patient or caregiver navigation query deterministically.
  * Supports starting-location-aware navigation (defaulting to Main Reception).
@@ -661,9 +712,10 @@ export function resolveNavigation(query, options = {}) {
   // 3b. Natural-language intent (symptoms, body parts, services, indirect descriptions).
   // Runs only after exact names/aliases failed, and before the generic "which doctor?" prompt,
   // so "I broke my hand, which doctor?" reaches Orthopaedics instead of a five-way question.
-  const naturalIntent =
-    resolveNaturalIntent(destinationQuery) ||
-    (destinationQuery !== normalizedQuery ? resolveNaturalIntent(normalizedQuery) : null);
+  const naturalIntent = isFigurativeHeart(normalizedQuery)
+    ? null
+    : resolveNaturalIntent(destinationQuery) ||
+      (destinationQuery !== normalizedQuery ? resolveNaturalIntent(normalizedQuery) : null);
   if (naturalIntent?.destinationId) {
     const intentDest = DESTINATION_BY_ID.get(naturalIntent.destinationId);
     if (intentDest && intentDest.policy !== 'restricted' && intentDest.policy !== 'emergency') {
@@ -677,31 +729,8 @@ export function resolveNavigation(query, options = {}) {
       };
     }
   } else if (naturalIntent?.candidates?.length > 1) {
-    const candidates = naturalIntent.candidates
-      .map((id) => DESTINATION_BY_ID.get(id))
-      .filter((dest) => dest && dest.policy !== 'restricted' && dest.policy !== 'emergency');
-    if (candidates.length > 1) {
-      return {
-        status: 'clarification_needed',
-        clarificationTarget: 'destination',
-        matchedBy: 'intent',
-        language,
-        isUrgentEmergency: false,
-        requiresStaffAssistance: false,
-        policy: null,
-        startingLocation: formatStartingLocation(activeStartId, language),
-        destination: null,
-        steps: [],
-        notice: null,
-        message:
-          language === 'te'
-            ? 'మీరు చెప్పిన దానికి ఈ విభాగాలు సరిపోవచ్చు. దయచేసి ఒకదాన్ని ఎంచుకోండి.'
-            : language === 'hi'
-              ? 'आपकी बात के लिए ये विभाग उपयुक्त हो सकते हैं। कृपया एक चुनें।'
-              : 'Based on what you said, one of these may help. Please choose one.',
-        options: candidates.map((dest) => formatDestination(dest, language))
-      };
-    }
+    const clarification = buildIntentClarification(naturalIntent.candidates, language, activeStartId, 'intent');
+    if (clarification) return clarification;
   }
 
   // 4. Ambiguous generic queries (e.g., "scan centre", "ward", "doctor")
