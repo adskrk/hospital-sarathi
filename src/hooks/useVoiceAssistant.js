@@ -720,6 +720,26 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     setInterimTranscript('');
   }, []);
 
+  // The microphone must never hear the assistant's own voice: when TTS starts, recognition is
+  // stopped (the voice task stays active). If a spoken answer is still expected, the mic is
+  // re-opened by triggerAutoResumeIfEligible once playback has finished.
+  const pauseRecognitionForSpeech = useCallback(() => {
+    if (voiceTaskActiveRef.current && isVoiceAnswerPending()) {
+      pendingResumeListeningRef.current = true;
+    }
+    if (recognizerRef.current) {
+      try {
+        recognizerRef.current.abort();
+      } catch {
+        // Ignore abort errors
+      }
+      recognizerRef.current = null;
+    }
+    isListeningRef.current = false;
+    setIsListening(false);
+    setInterimTranscript('');
+  }, []);
+
   // Closes the mic once the answer has been delivered and nothing is left to say or ask.
   const finishVoiceTaskIfDone = useCallback(
     (seq) => {
@@ -791,11 +811,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         }
         clarificationAutoResumeCountRef.current += 1;
         if (speechOutcome?.spoken && !speechCompleted) {
-          // Barge-in: keep/start recognition during TTS without cancelling audio;
-          // if the browser rejects simultaneous recognition, onError sets pendingResumeListeningRef.
-          if (!isListeningRef.current) {
-            startListeningRef.current?.({ preserveAudio: true });
-          }
+          // Still speaking: do not listen (the mic would hear the TTS); reopen after playback.
           pendingResumeListeningRef.current = true;
         } else if (!isListeningRef.current) {
           startListeningRef.current?.();
@@ -803,15 +819,11 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         return;
       }
 
-      // Final answer: the mic may stay open only while the answer is still being spoken
-      // (so the user can interrupt); it is closed as soon as playback has finished.
+      // Final answer: the mic stays closed while it is spoken; the task is closed when playback ends
+      // (onEnd -> triggerAutoResumeIfEligible), or right away when nothing is being spoken.
       clarificationAutoResumeCountRef.current = 0;
       pendingResumeListeningRef.current = false;
-      if (speechOutcome?.spoken && !speechCompleted) {
-        if (!isListeningRef.current) {
-          startListeningRef.current?.({ preserveAudio: true });
-        }
-      } else {
+      if (!(speechOutcome?.spoken && !speechCompleted)) {
         finishVoiceTaskIfDone(seq);
       }
     },
@@ -828,9 +840,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         onStart: () => {
           isSpeakingRef.current = true;
           setIsSpeaking(true);
-          if (autoResume && speechSupported && voiceTaskActiveRef.current && !isListeningRef.current) {
-            startListeningRef.current?.({ preserveAudio: true });
-          }
+          pauseRecognitionForSpeech();
         },
         onEnd: () => {
           speechCompleted = true;
@@ -903,9 +913,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
               onSpeechStart: () => {
                 isSpeakingRef.current = true;
                 setIsSpeaking(true);
-                if (fromVoice && speechSupported && voiceTaskActiveRef.current && !isListeningRef.current) {
-                  startListeningRef.current?.({ preserveAudio: true });
-                }
+                pauseRecognitionForSpeech();
               },
               onSpeechEnd: () => {
                 speechCompleted = true;
@@ -980,9 +988,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           onSpeechStart: () => {
             isSpeakingRef.current = true;
             setIsSpeaking(true);
-            if (fromVoice && speechSupported && voiceTaskActiveRef.current && !isListeningRef.current) {
-              startListeningRef.current?.({ preserveAudio: true });
-            }
+            pauseRecognitionForSpeech();
           },
           onSpeechEnd: () => {
             speechCompleted = true;
@@ -1045,9 +1051,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         onStart: () => {
           isSpeakingRef.current = true;
           setIsSpeaking(true);
-          if (autoResume && speechSupported && voiceTaskActiveRef.current && !isListeningRef.current) {
-            startListeningRef.current?.({ preserveAudio: true });
-          }
+          pauseRecognitionForSpeech();
         },
         onEnd: () => {
           speechCompleted = true;
@@ -1334,15 +1338,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           onSpeechStart: () => {
             isSpeakingRef.current = true;
             setIsSpeaking(true);
-            if (
-              source === 'voice' &&
-              speechSupported &&
-              voiceTaskActiveRef.current &&
-              !isListeningRef.current &&
-              clarificationAutoResumeCountRef.current < 1
-            ) {
-              startListeningRef.current?.({ preserveAudio: true });
-            }
+            pauseRecognitionForSpeech();
           },
           onSpeechEnd: () => {
             speechCompleted = true;
@@ -1451,6 +1447,8 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         },
         onInterim: (text) => {
           if (!isCurrent()) return;
+          // Anything heard while the assistant is speaking is its own voice, never a user query.
+          if (isSpeakingRef.current) return;
           setInterimTranscript(text);
           if (bargeInHandled) {
             return;
@@ -1488,6 +1486,11 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           if (!isCurrent()) return;
           isListeningRef.current = false;
           setIsListening(false);
+          if (isSpeakingRef.current) {
+            // Echo of the assistant's own speech: drop it and re-open after playback if needed.
+            if (voiceTaskActiveRef.current && isVoiceAnswerPending()) pendingResumeListeningRef.current = true;
+            return;
+          }
           if (bargeInHandled || resultDelivered || !finalText || !finalText.trim()) {
             return;
           }

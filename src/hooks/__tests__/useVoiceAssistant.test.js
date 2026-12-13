@@ -228,13 +228,13 @@ describe('useVoiceAssistant Conversational Flows', () => {
       /multiple scan locations.*currently at.*CT Scan.*MRI Scan.*Ultrasound.*X-ray/i
     );
 
-    // Browser starts speaking -> mic stays active for barge-in without cancelling TTS
+    // Browser starts speaking -> recognition is stopped so the mic cannot hear the TTS
     pendingOnStart?.();
     expect(getLatest().isSpeaking).toBe(true);
-    expect(getLatest().isListening).toBe(true);
+    expect(getLatest().isListening).toBe(false);
     expect(stopSpeakingMock).not.toHaveBeenCalled();
 
-    // 2. Clarification TTS prompt finishes -> mic remains ready to listen
+    // 2. Clarification TTS prompt finishes -> mic re-opens because an answer is expected
     pendingOnEnd?.();
     state = getLatest();
     expect(state.isSpeaking).toBe(false);
@@ -569,55 +569,6 @@ describe('useVoiceAssistant Conversational Flows', () => {
     expect(getLatest().navResult?.steps).toEqual([]);
   });
 
-  it('supports barge-in stop speaking and destination correction during active playback without duplicate handling', async () => {
-    let pendingOnEnd = null;
-    speakResponseMock.mockImplementationOnce(async ({ text, language, onStart, onEnd }) => {
-      onStart?.();
-      pendingOnEnd = onEnd;
-      return { spoken: true, text, bcp47: `${language}-IN` };
-    });
-
-    const { getLatest } = renderHook('en');
-    getLatest().toggleListening();
-    latestRecognizerCallbacks.onResult('from Blood Lab to Pharmacy');
-    await flushAsync();
-
-    expect(getLatest().isSpeaking).toBe(true);
-    expect(getLatest().isListening).toBe(true);
-    const savedPharmacyResult = getLatest().navResult;
-
-    // 1. Interim "Stop speaking" barges in immediately, cancels TTS once, and preserves route
-    stopSpeakingMock.mockClear();
-    const callbacksDuringBargeIn = latestRecognizerCallbacks;
-    callbacksDuringBargeIn.onInterim('Stop speaking');
-    // Duplicate onResult for the same utterance must be ignored
-    callbacksDuringBargeIn.onResult('Stop speaking');
-    await flushAsync();
-
-    expect(stopSpeakingMock).toHaveBeenCalledTimes(1);
-    expect(getLatest().isSpeaking).toBe(false);
-    expect(getLatest().navResult).toEqual(savedPharmacyResult);
-
-    // 2. Destination correction during active playback cancels TTS and calculates new route
-    speakResponseMock.mockImplementationOnce(async ({ text, language, onStart, onEnd }) => {
-      onStart?.();
-      pendingOnEnd = onEnd;
-      return { spoken: true, text, bcp47: `${language}-IN` };
-    });
-    stopSpeakingMock.mockClear();
-    getLatest().toggleListening();
-    latestRecognizerCallbacks.onResult('Where is Cardiology?');
-    await flushAsync();
-    expect(getLatest().isSpeaking).toBe(true);
-
-    latestRecognizerCallbacks.onResult('No, take me to MRI instead');
-    await flushAsync();
-    expect(stopSpeakingMock).toHaveBeenCalled();
-    expect(getLatest().navResult?.startingLocation?.id).toBe('cardiology');
-    expect(getLatest().navResult?.destination?.id).toBe('mri-scan');
-    pendingOnEnd?.();
-  });
-
   it('does not reopen the mic after a final answer when the browser blocked recognition during TTS, and filters TTS echo', async () => {
     let pendingOnEnd = null;
     speakResponseMock.mockImplementationOnce(async ({ text, language, onStart, onEnd }) => {
@@ -661,131 +612,6 @@ describe('useVoiceAssistant Conversational Flows', () => {
     expect(getVoiceActivityState({ isListening: true, isProcessing: false, isSpeaking: false })).toBe('listening');
     expect(getVoiceActivityState({ isListening: true, isProcessing: false, isSpeaking: true })).toBe('speaking');
     expect(getVoiceActivityState({ isListening: false, isProcessing: true, isSpeaking: false })).toBe('processing');
-  });
-
-  it('handles Telugu interruption commands (Stop, Cancel, Repeat, and destination correction) during active Piper TTS playback', async () => {
-    let pendingOnEnd = null;
-    speakResponseMock.mockImplementationOnce(async ({ text, language, onStart, onEnd }) => {
-      // Simulate async Piper fetch + audio.play() starting playback
-      await Promise.resolve();
-      onStart?.();
-      pendingOnEnd = onEnd;
-      return { spoken: true, provider: 'piper-maya', text, bcp47: `${language}-IN` };
-    });
-
-    const { getLatest } = renderHook('te');
-    getLatest().toggleListening();
-    latestRecognizerCallbacks.onResult('ఫార్మసీ ఎక్కడ ఉంది?');
-    await flushAsync();
-
-    // During active Piper Telugu playback, barge-in recognition must be active with language 'te'
-    expect(getLatest().isSpeaking).toBe(true);
-    expect(getLatest().isListening).toBe(true);
-    const savedPharmacy = getLatest().navResult;
-
-    // 1. Telugu Stop ("మాట్లాడటం ఆపు") interrupts Piper audio once and preserves route
-    stopSpeakingMock.mockClear();
-    const teCallbacks = latestRecognizerCallbacks;
-    teCallbacks.onInterim('మాట్లాడటం ఆపు');
-    teCallbacks.onResult('మాట్లాడటం ఆపు');
-    await flushAsync();
-    expect(stopSpeakingMock).toHaveBeenCalledTimes(1);
-    expect(getLatest().isSpeaking).toBe(false);
-    expect(getLatest().navResult).toEqual(savedPharmacy);
-
-    // 2. Telugu Repeat ("మళ్ళీ చెప్పు") during active Piper playback replays previous directions
-    speakResponseMock.mockImplementationOnce(async ({ text, language, onStart, onEnd }) => {
-      await Promise.resolve();
-      onStart?.();
-      pendingOnEnd = onEnd;
-      return { spoken: true, provider: 'piper-maya', text, bcp47: `${language}-IN` };
-    });
-    getLatest().toggleListening();
-    latestRecognizerCallbacks.onResult('ఫార్మసీ ఎక్కడ ఉంది?');
-    await flushAsync();
-    expect(getLatest().isSpeaking).toBe(true);
-
-    speakResponseMock.mockImplementationOnce(async ({ text, language, onStart, onEnd }) => {
-      await Promise.resolve();
-      onStart?.();
-      pendingOnEnd = onEnd;
-      return { spoken: true, provider: 'piper-maya', text, bcp47: `${language}-IN` };
-    });
-    latestRecognizerCallbacks.onInterim('మళ్ళీ చెప్పు');
-    await flushAsync();
-    expect(speakResponseMock).toHaveBeenCalledTimes(3);
-    expect(speakResponseMock.mock.calls[2][0].language).toBe('te');
-    expect(getLatest().isSpeaking).toBe(true);
-    expect(getLatest().isListening).toBe(true);
-
-    // 3. Telugu destination correction ("ఇప్పుడు MRI కి తీసుకెళ్ళు") silences Piper TTS on interim and routes Pharmacy -> MRI
-    stopSpeakingMock.mockClear();
-    latestRecognizerCallbacks.onInterim('ఇప్పుడు MRI కి తీసుకెళ్ళు');
-    expect(stopSpeakingMock).toHaveBeenCalledTimes(1);
-    latestRecognizerCallbacks.onResult('ఇప్పుడు MRI కి తీసుకెళ్ళు');
-    await flushAsync();
-    expect(getLatest().navResult?.startingLocation?.id).toBe('pharmacy');
-    expect(getLatest().navResult?.destination?.id).toBe('mri-scan');
-
-    // 4. Telugu Cancel ("రద్దు చేయి") clears pending clarification safely
-    await getLatest().submitTextQuery('స్కాన్ సెంటర్');
-    expect(getLatest().navResult?.status).toBe('clarification_needed');
-    await getLatest().submitTextQuery('రద్దు చేయి');
-    expect(getLatest().navResult).toBeNull();
-    pendingOnEnd?.();
-  });
-
-  it('handles Hindi interruption commands (Stop, Cancel, Repeat, and destination correction) during active Hindi TTS', async () => {
-    let pendingOnEnd = null;
-    speakResponseMock.mockImplementationOnce(async ({ text, language, onStart, onEnd }) => {
-      onStart?.();
-      pendingOnEnd = onEnd;
-      return { spoken: true, provider: 'browser', text, bcp47: `${language}-IN` };
-    });
-
-    const { getLatest } = renderHook('hi');
-    getLatest().toggleListening();
-    latestRecognizerCallbacks.onResult('फार्मेसी कहाँ है?');
-    await flushAsync();
-
-    expect(getLatest().isSpeaking).toBe(true);
-    expect(getLatest().isListening).toBe(true);
-    const savedPharmacy = getLatest().navResult;
-
-    // 1. Hindi Stop ("बोलना बंद करो")
-    stopSpeakingMock.mockClear();
-    latestRecognizerCallbacks.onInterim('बोलना बंद करो');
-    latestRecognizerCallbacks.onResult('बोलना बंद करो');
-    await flushAsync();
-    expect(stopSpeakingMock).toHaveBeenCalledTimes(1);
-    expect(getLatest().isSpeaking).toBe(false);
-    expect(getLatest().navResult).toEqual(savedPharmacy);
-
-    // 2. Hindi destination correction ("अब मुझे MRI ले चलो") during playback
-    speakResponseMock.mockImplementationOnce(async ({ text, language, onStart, onEnd }) => {
-      onStart?.();
-      pendingOnEnd = onEnd;
-      return { spoken: true, provider: 'browser', text, bcp47: `${language}-IN` };
-    });
-    getLatest().toggleListening();
-    latestRecognizerCallbacks.onResult('फिर से बताओ');
-    await flushAsync();
-    expect(getLatest().isSpeaking).toBe(true);
-
-    stopSpeakingMock.mockClear();
-    latestRecognizerCallbacks.onInterim('अब मुझे MRI ले चलो');
-    expect(stopSpeakingMock).toHaveBeenCalledTimes(1);
-    latestRecognizerCallbacks.onResult('अब मुझे MRI ले चलो');
-    await flushAsync();
-    expect(getLatest().navResult?.startingLocation?.id).toBe('pharmacy');
-    expect(getLatest().navResult?.destination?.id).toBe('mri-scan');
-
-    // 3. Hindi Cancel ("छोड़ दो") clears pending clarification
-    await getLatest().submitTextQuery('स्कैन सेंटर');
-    expect(getLatest().navResult?.status).toBe('clarification_needed');
-    await getLatest().submitTextQuery('छोड़ दो');
-    expect(getLatest().navResult).toBeNull();
-    pendingOnEnd?.();
   });
 
   it('provides exactly three explicit language modes (en, te, hi) without Auto and updates recognition, response, and TTS', async () => {
@@ -850,53 +676,10 @@ describe('useVoiceAssistant Conversational Flows', () => {
     expect(tePharm2.destination.id).toBe('pharmacy');
   });
 
-  it('preserves Pharmacy as current location after Stop during audio, then routes Pharmacy -> MRI', async () => {
-    let pendingOnEnd = null;
-    speakResponseMock.mockImplementationOnce(async ({ text, language, onStart, onEnd }) => {
-      onStart?.();
-      pendingOnEnd = onEnd;
-      return { spoken: true, text, bcp47: `${language}-IN` };
-    });
-
-    const { getLatest } = renderHook('en');
-    expect(getLatest().startingLocationId).toBe('main-reception');
-
-    // 1. Ask for Pharmacy -> routes Main Reception -> Pharmacy; logical location advances to Pharmacy
-    getLatest().toggleListening();
-    latestRecognizerCallbacks.onResult('Where is Pharmacy?');
-    await flushAsync();
-    expect(getLatest().navResult?.destination?.id).toBe('pharmacy');
-    expect(getLatest().startingLocationId).toBe('pharmacy');
-    expect(getLatest().isSpeaking).toBe(true);
-
-    // 2. Say Stop while audio is playing -> audio stops, current location remains Pharmacy
-    stopSpeakingMock.mockClear();
-    latestRecognizerCallbacks.onInterim('Stop');
-    await flushAsync();
-    expect(stopSpeakingMock).toHaveBeenCalledTimes(1);
-    expect(getLatest().isSpeaking).toBe(false);
-    expect(getLatest().startingLocationId).toBe('pharmacy');
-    expect(getLatest().navResult?.destination?.id).toBe('pharmacy');
-
-    // 3. Ask for MRI -> directions start from Pharmacy, NOT Main Reception
-    await getLatest().submitTextQuery('Where is MRI?');
-    expect(getLatest().navResult?.startingLocation?.id).toBe('pharmacy');
-    expect(getLatest().navResult?.destination?.id).toBe('mri-scan');
-    expect(getLatest().startingLocationId).toBe('mri-scan');
-
-    // 4. Repeat, Cancel, Help, unknown, and ambiguous do NOT advance/modify current location
-    await getLatest().submitTextQuery('Repeat that');
-    expect(getLatest().startingLocationId).toBe('mri-scan');
-    await getLatest().submitTextQuery('Help');
-    expect(getLatest().startingLocationId).toBe('mri-scan');
-    await getLatest().submitTextQuery('Cancel');
-    expect(getLatest().startingLocationId).toBe('mri-scan');
-    pendingOnEnd?.();
-  });
 });
 
 
-describe('Echo-contaminated barge-in and clarification reliability', () => {
+describe('Clarification reliability (mic closed during TTS)', () => {
   const ECHO = {
     en: 'Pharmacy is on the Ground Floor. Walk straight ahead and turn right at the reception desk.',
     te: 'ఫార్మసీ గ్రౌండ్ ఫ్లోర్ లో ఉంది. నేరుగా వెళ్లి రిసెప్షన్ దగ్గర కుడివైపు తిరగండి.',
@@ -917,66 +700,6 @@ describe('Echo-contaminated barge-in and clarification reliability', () => {
     expect(findBargeInCommand('take me to pharmacy and stop', '')).toBeNull();
     expect(findBargeInCommand('Where is Cardiology?', ECHO.en)).toBeNull();
     expect(findBargeInCommand('ఎక్స్ రే ఎక్కడ ఉంది', ECHO.te)).toBeNull();
-  });
-
-  it.each([
-    ['en', 'Where is Pharmacy?', 'stop speaking'],
-    ['te', 'ఫార్మసీ ఎక్కడ ఉంది?', 'మాట్లాడటం ఆపు'],
-    ['hi', 'फार्मेसी कहाँ है?', 'बोलना बंद करो']
-  ])('interrupts active speech with an echo-contaminated stop command (%s)', async (lang, query, stopPhrase) => {
-    let pendingOnEnd = null;
-    speakResponseMock.mockImplementationOnce(async ({ text, language, onStart, onEnd }) => {
-      await Promise.resolve();
-      onStart?.();
-      pendingOnEnd = onEnd;
-      return { spoken: true, text, bcp47: `${language}-IN` };
-    });
-    const { getLatest } = renderHook(lang);
-    getLatest().toggleListening();
-    latestRecognizerCallbacks.onResult(query);
-    await flushAsync();
-    expect(getLatest().isSpeaking).toBe(true);
-    const saved = getLatest().navResult;
-    const spoken = buildSpokenText(saved);
-
-    stopSpeakingMock.mockClear();
-    const cbs = latestRecognizerCallbacks;
-    // Mic heard the assistant first, then the user.
-    cbs.onInterim(`${spoken} ${stopPhrase}`);
-    // Duplicate final delivery of the same utterance must be ignored.
-    cbs.onResult(`${spoken} ${stopPhrase}`);
-    await flushAsync();
-
-    expect(stopSpeakingMock).toHaveBeenCalledTimes(1);
-    expect(getLatest().isSpeaking).toBe(false);
-    expect(getLatest().navResult).toEqual(saved);
-    pendingOnEnd?.();
-  });
-
-  it.each([
-    ['en', 'Where is Pharmacy?', 'Where is Cardiology?', 'cardiology'],
-    ['te', 'ఫార్మసీ ఎక్కడ ఉంది?', 'ఇప్పుడు MRI కి తీసుకెళ్ళు', 'mri-scan'],
-    ['hi', 'फार्मेसी कहाँ है?', 'अब मुझे MRI ले चलो', 'mri-scan']
-  ])('processes a destination change spoken over echoed speech (%s)', async (lang, first, change, destId) => {
-    speakResponseMock.mockImplementationOnce(async ({ text, language, onStart }) => {
-      await Promise.resolve();
-      onStart?.();
-      return { spoken: true, text, bcp47: `${language}-IN` };
-    });
-    const { getLatest } = renderHook(lang);
-    getLatest().toggleListening();
-    latestRecognizerCallbacks.onResult(first);
-    await flushAsync();
-    expect(getLatest().isSpeaking).toBe(true);
-    const spoken = buildSpokenText(getLatest().navResult);
-
-    stopSpeakingMock.mockClear();
-    const cbs = latestRecognizerCallbacks;
-    cbs.onInterim(`${spoken} ${change}`);
-    expect(stopSpeakingMock).toHaveBeenCalledTimes(1);
-    cbs.onResult(`${spoken} ${change}`);
-    await flushAsync();
-    expect(getLatest().navResult?.destination?.id).toBe(destId);
   });
 
   it('does not cut the assistant off for a fragment made only of its own words', async () => {
@@ -1081,7 +804,7 @@ describe('Explicit-tap, task-based microphone lifecycle', () => {
     ['en', 'Where is Pharmacy?'],
     ['te', 'ఫార్మసీ ఎక్కడ ఉంది?'],
     ['hi', 'फार्मेसी कहाँ है?']
-  ])('stays open while the final answer is spoken, then turns OFF (%s)', async (lang, query) => {
+  ])('keeps the mic closed while the final answer is spoken and never re-arms it (%s)', async (lang, query) => {
     const speech = holdSpeech();
     const { getLatest } = renderHook(lang);
     getLatest().toggleListening();
@@ -1090,15 +813,47 @@ describe('Explicit-tap, task-based microphone lifecycle', () => {
     await flushAsync();
 
     expect(getLatest().isSpeaking).toBe(true);
-    expect(getLatest().isListening).toBe(true); // barge-in window during the answer
+    expect(getLatest().isListening).toBe(false); // never listens to its own voice
     const countDuringAnswer = recognizerCount();
 
     speech.finish();
     expect(getLatest().isSpeaking).toBe(false);
     expect(getLatest().isListening).toBe(false);
-    expect(lastRecognizer().abort).toHaveBeenCalled();
     await wait(400);
     expect(recognizerCount()).toBe(countDuringAnswer); // nothing re-armed it
+  });
+
+  it.each([
+    ['en', 'scan centre'],
+    ['te', 'స్కాన్ సెంటర్'],
+    ['hi', 'स्कैन सेंटर']
+  ])('clarification prompt: mic closed during TTS, transcripts ignored, re-opened once after TTS (%s)', async (lang, query) => {
+    const speech = holdSpeech();
+    const { getLatest } = renderHook(lang);
+    getLatest().toggleListening();
+    latestRecognizerCallbacks.onResult(query);
+    await flushAsync();
+    const first = lastRecognizer();
+    const clarification = getLatest().navResult;
+    expect(clarification?.status).toBe('clarification_needed');
+    expect(getLatest().isSpeaking).toBe(true);
+    expect(getLatest().isListening).toBe(false);
+    expect(first.abort).toHaveBeenCalled();
+    const spokenCalls = speakResponseMock.mock.calls.length;
+    const countDuringSpeech = recognizerCount();
+
+    // Anything the old session still reports (the assistant's own voice) is not a user query.
+    latestRecognizerCallbacks.onInterim?.('Cardiology');
+    latestRecognizerCallbacks.onResult('Cardiology');
+    await flushAsync();
+    expect(getLatest().navResult).toEqual(clarification);
+    expect(speakResponseMock.mock.calls.length).toBe(spokenCalls);
+    expect(recognizerCount()).toBe(countDuringSpeech); // no restart loop while speaking
+
+    speech.finish();
+    expect(getLatest().isSpeaking).toBe(false);
+    expect(getLatest().isListening).toBe(true); // the voice task expects the spoken answer
+    expect(recognizerCount()).toBe(countDuringSpeech + 1);
   });
 
   it('a new task needs another explicit tap', async () => {
@@ -1155,14 +910,14 @@ describe('Explicit-tap, task-based microphone lifecycle', () => {
     expect(recognizerCount()).toBe(count);
   });
 
-  it('does not turn overheard conversation into unknown-location queries while the answer is playing', async () => {
+  it('ignores anything heard while the answer is playing (no unknown-location query)', async () => {
     const speech = holdSpeech();
     const { getLatest } = renderHook('en');
     getLatest().toggleListening();
     latestRecognizerCallbacks.onResult('Where is Pharmacy?');
     await flushAsync();
     const answer = getLatest().navResult;
-    expect(getLatest().isListening).toBe(true);
+    expect(getLatest().isListening).toBe(false);
 
     latestRecognizerCallbacks.onResult('so yesterday we went to the market and bought vegetables');
     await flushAsync();
