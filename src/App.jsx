@@ -1,4 +1,4 @@
-import { AlertCircle, HeartPulse, MapPin, Mic, MicOff, Send, Square } from 'lucide-react';
+import { AlertCircle, HeartPulse, Loader2, MapPin, Mic, MicOff, Send, Square, Volume2 } from 'lucide-react';
 import ResponseCard from './components/ResponseCard.jsx';
 import uiStrings from './data/uiStrings.json';
 import { useVoiceAssistant } from './hooks/useVoiceAssistant.js';
@@ -9,6 +9,8 @@ const UI_TEXT = {
     placeholder: 'Or type a destination (e.g., Pharmacy from Blood Lab)...',
     submit: 'Find',
     tapToStop: 'Stop Listening',
+    speakingLabel: 'Speaking...',
+    processingLabel: 'Processing...',
     browserNote:
       'Voice recognition uses your browser Web Speech API and may require Chrome/Edge and an internet connection.',
     unsupportedBanner:
@@ -21,6 +23,8 @@ const UI_TEXT = {
     placeholder: 'లేదా టైప్ చేయండి (ఉదా: బ్లడ్ ల్యాబ్ నుండి ఫార్మసీ)...',
     submit: 'వెతుకు',
     tapToStop: 'వినడం ఆపండి',
+    speakingLabel: 'మాట్లాడుతోంది...',
+    processingLabel: 'ప్రాసెస్ చేస్తోంది...',
     browserNote:
       'వాయిస్ గుర్తింపు బ్రౌజర్ Web Speech API పై ఆధారపడుతుంది మరియు Chrome/Edge మరియు ఇంటర్నెట్ కనెక్షన్ అవసరం కావచ్చు.',
     unsupportedBanner:
@@ -33,6 +37,8 @@ const UI_TEXT = {
     placeholder: 'या टाइप करें (जैसे: ब्लड लैब से फार्मेसी)...',
     submit: 'खोजें',
     tapToStop: 'सुनना बंद करें',
+    speakingLabel: 'बोल रहा है...',
+    processingLabel: 'खोज रहा है...',
     browserNote:
       'वॉइस पहचान ब्राउज़र के Web Speech API का उपयोग करती है और इसके लिए Chrome/Edge तथा इंटरनेट कनेक्शन आवश्यक हो सकता है।',
     unsupportedBanner:
@@ -41,6 +47,43 @@ const UI_TEXT = {
       `इस डिवाइस पर ${langLabel} वॉइस आउटपुट उपलब्ध नहीं है। वॉइस पहचान और टेक्स्ट निर्देश उपलब्ध हैं।`
   }
 };
+
+const TRY_ASKING_TITLE = {
+  en: 'Try asking',
+  te: 'ఇలా అడిగి చూడండి',
+  hi: 'यह पूछकर देखें'
+};
+
+const TRY_ASKING_BY_LANG = {
+  en: [
+    { text: 'Where is Pharmacy?' },
+    { text: 'Blood Lab to Pharmacy' },
+    { text: 'Where is Cardiology?' },
+    { text: 'Where is X-ray?' },
+    { text: 'Urgent help', isEmergency: true, badge: 'SOS' }
+  ],
+  te: [
+    { text: 'ఫార్మసీ ఎక్కడ ఉంది?' },
+    { text: 'బ్లడ్ ల్యాబ్ నుంచి ఫార్మసీకి ఎలా వెళ్లాలి?' },
+    { text: 'సిటీ స్కాన్ ఎక్కడ ఉంది?' },
+    { text: 'ఎక్స్-రే ఎక్కడ ఉంది?' },
+    { text: 'వెంటనే సహాయం', isEmergency: true, badge: 'SOS' }
+  ],
+  hi: [
+    { text: 'फार्मेसी कहाँ है?' },
+    { text: 'ब्लड लैब से फार्मेसी कैसे जाएँ?' },
+    { text: 'सीटी स्कैन कहाँ है?' },
+    { text: 'एक्स-रे कहाँ है?' },
+    { text: 'तुरंत मदद', isEmergency: true, badge: 'SOS' }
+  ]
+};
+
+export function getVoiceActivityState({ isListening, isProcessing, isSpeaking }) {
+  if (isProcessing) return 'processing';
+  if (isSpeaking) return 'speaking';
+  if (isListening) return 'listening';
+  return 'idle';
+}
 
 export default function App() {
   const {
@@ -77,6 +120,8 @@ export default function App() {
     e.preventDefault();
     submitTextQuery(textInput);
   };
+
+  const voiceActivityState = getVoiceActivityState({ isListening, isProcessing, isSpeaking });
 
   const shellState = isListening
     ? 'state-listening'
@@ -137,25 +182,19 @@ export default function App() {
             </select>
           </div>
 
-          <div
-            className={`mic-stage ${
-              isListening
-                ? 'listening'
-                : isProcessing
-                  ? 'processing'
-                  : isSpeaking
-                    ? 'speaking'
-                    : 'idle'
-            }`}
-          >
+          <div className={`mic-stage ${voiceActivityState}`}>
             <button
               type="button"
-              className={`mic-primary-btn ${isListening ? 'listening' : ''}`}
+              className={`mic-primary-btn ${voiceActivityState}`}
               onClick={toggleListening}
               aria-label={isListening ? ui.tapToStop : strings.tapToSpeak}
               aria-pressed={isListening}
             >
-              {speechSupported ? (
+              {voiceActivityState === 'processing' ? (
+                <Loader2 size={44} className="spin-icon" aria-hidden="true" />
+              ) : voiceActivityState === 'speaking' ? (
+                <Volume2 size={44} aria-hidden="true" />
+              ) : speechSupported ? (
                 <Mic size={44} aria-hidden="true" />
               ) : (
                 <MicOff size={44} aria-hidden="true" />
@@ -164,7 +203,13 @@ export default function App() {
           </div>
 
           <p className="mic-primary-label">
-            {isListening ? strings.listening : strings.tapToSpeak}
+            {voiceActivityState === 'processing'
+              ? ui.processingLabel
+              : voiceActivityState === 'speaking'
+                ? ui.speakingLabel
+                : voiceActivityState === 'listening'
+                  ? strings.listening
+                  : strings.tapToSpeak}
           </p>
 
           {isListening ? (
@@ -225,6 +270,23 @@ export default function App() {
             <span>{ui.submit}</span>
           </button>
         </form>
+
+        <section className="try-asking-section" aria-label="Try asking example queries">
+          <p className="try-asking-title">{TRY_ASKING_TITLE[language] || TRY_ASKING_TITLE.en}</p>
+          <div className="try-asking-chips">
+            {(TRY_ASKING_BY_LANG[language] || TRY_ASKING_BY_LANG.en).map((chip) => (
+              <button
+                key={chip.text}
+                type="button"
+                className={`try-chip ${chip.isEmergency ? 'emergency' : ''}`}
+                onClick={() => submitTextQuery(chip.text)}
+              >
+                {chip.badge ? <span className="try-chip-badge">{chip.badge}</span> : null}
+                <span>{chip.text}</span>
+              </button>
+            ))}
+          </div>
+        </section>
       </main>
     </div>
   );

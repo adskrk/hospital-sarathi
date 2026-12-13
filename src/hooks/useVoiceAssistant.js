@@ -7,6 +7,9 @@ import {
 import {
   getDestinationById,
   getStartingLocationOptions,
+  normalizeText,
+  parseFromToQuery,
+  resolveLocationFragment,
   resolveNavigation
 } from '../services/navigationEngine.js';
 import {
@@ -20,6 +23,489 @@ import {
   speakResponse,
   stopSpeaking
 } from '../services/speechSynthesis.js';
+
+const REPEAT_COMMANDS = new Set(
+  [
+    // English
+    'repeat',
+    'repeat that',
+    'repeat it',
+    'repeat please',
+    'repeat directions',
+    'repeat the directions',
+    'say again',
+    'say that again',
+    'say it again',
+    'tell me again',
+    'can you repeat',
+    'can you repeat that',
+    'please repeat',
+    'speak again',
+    'one more time',
+    'once again',
+    'pardon',
+    // Telugu
+    'మళ్లీ చెప్పండి',
+    'మళ్ళీ చెప్పండి',
+    'మళ్ళీ చెప్పు',
+    'మళ్ళీ మళ్ళీ చెప్పు',
+    'మళ్ళీ మళ్ళీ చెప్పండి',
+    'మళ్లీ చెప్పు',
+    'మళ్లీ చెప్తారా',
+    'మళ్లీ వినండి',
+    'ఇంకోసారి చెప్పు',
+    'ఇంకోసారి చెప్పండి',
+    'మరోసారి చెప్పండి',
+    'మరోసారి చెప్పు',
+    'ఒకసారి మళ్ళీ చెప్పు',
+    'రిపీట్',
+    'repeat cheppandi',
+    'malli cheppandi',
+    'malli cheppu',
+    // Hindi
+    'दोहराएं',
+    'दोहराएँ',
+    'फिर से बताएं',
+    'फिर से बताओ',
+    'एक बार फिर बताओ',
+    'और एक बार बताओ',
+    'दोबारा बताओ',
+    'फिर से सुनाओ',
+    'दोबारा सुनाइए',
+    'फिर से बताइए',
+    'फिर से बोलिए',
+    'फिर से कहो',
+    'फिर से कहें',
+    'फिर से सुनें',
+    'एक बार और',
+    'एक बार फिर से',
+    'रिपीट',
+    'dobara batao',
+    'dobara boliye',
+    'phir se batao',
+    'fir se batao'
+  ].map((cmd) => normalizeText(cmd))
+);
+
+const STOP_SPEAKING_COMMANDS = new Set(
+  [
+    'stop speaking',
+    'stop talking',
+    'stop',
+    'please stop',
+    'stop please',
+    'stop it',
+    'stop now',
+    'okay stop',
+    'ok stop',
+    'stop voice',
+    'stop audio',
+    'be quiet',
+    'quiet',
+    'mute',
+    'మాట్లాడటం ఆపు',
+    'మాట్లాడటం ఆపండి',
+    'ఆపండి',
+    'ఆపు',
+    'ఆపేయ్',
+    'ఆపేయండి',
+    'వాయిస్ ఆపు',
+    'స్టాప్',
+    'స్టాప్ స్పీకింగ్',
+    'बोलना बंद करो',
+    'बोलना बंद कीजिए',
+    'बस करो',
+    'बस कीजिए',
+    'रुको',
+    'रुकिए',
+    'चुप हो जाओ',
+    'आवाज़ बंद करो',
+    'स्टॉप'
+  ].map((cmd) => normalizeText(cmd))
+);
+
+const CANCEL_COMMANDS = new Set(
+  [
+    'cancel',
+    'never mind',
+    'nevermind',
+    'start over',
+    'forget it',
+    'reset',
+    'రద్దు చేయి',
+    'రద్దు చేయండి',
+    'వద్దులే',
+    'వద్దు',
+    'మళ్ళీ మొదలుపెట్టు',
+    'క్యాన్సిల్',
+    'छोड़ दो',
+    'छोड़िए',
+    'रहने दो',
+    'रहने दीजिए',
+    'रद्द करो',
+    'फिर से शुरू करो',
+    'कैंसल'
+  ].map((cmd) => normalizeText(cmd))
+);
+
+const HELP_COMMANDS = new Set(
+  [
+    'what can i say',
+    'what can i ask',
+    'what can i ask you',
+    'what can i ask here',
+    'help',
+    'help me',
+    'what can you do',
+    'how can you help',
+    'how does this work',
+    'commands',
+    'show help',
+    'నేను ఏమి అడగవచ్చు',
+    'నేను ఏమీ అడగవచ్చు',
+    'ఏమి అడగవచ్చు',
+    'ఏమీ అడగవచ్చు',
+    'సహాయం',
+    'హెల్ప్',
+    'నాకు సహాయం కావాలి',
+    'మీరు ఏమి చేయగలరు',
+    'ఎలా అడగాలి',
+    'मैं क्या पूछ सकता हूँ',
+    'मैं क्या पूछ सकता हूं',
+    'मैं क्या पूछ सकती हूँ',
+    'मैं क्या पूछ सकती हूं',
+    'क्या पूछ सकते हैं',
+    'मदद',
+    'सहायता',
+    'हेल्प',
+    'आप क्या कर सकते हैं',
+    'आप क्या मदद कर सकते हैं'
+  ].map((cmd) => normalizeText(cmd))
+);
+
+const BARE_CHANGE_DESTINATION_COMMANDS = new Set(
+  [
+    'change destination',
+    'change my destination',
+    'different destination',
+    'another destination',
+    'డెస్టినేషన్ మార్చు',
+    'గమ్యం మార్చు',
+    'मंज़िल बदलो',
+    'गंतव्य बदलो'
+  ].map((cmd) => normalizeText(cmd))
+);
+
+const ORDINAL_INDEX_GROUPS = [
+  [
+    '1',
+    'one',
+    'first',
+    'first one',
+    'option 1',
+    'option one',
+    'number 1',
+    'number one',
+    'the first',
+    'the first one',
+    '1st',
+    'ఒకటి',
+    'మొదటి',
+    'మొదటిది',
+    'पहला',
+    'पहला वाला',
+    'एक',
+    'नंबर एक'
+  ],
+  [
+    '2',
+    'two',
+    'second',
+    'second one',
+    'option 2',
+    'option two',
+    'number 2',
+    'number two',
+    'the second',
+    'the second one',
+    '2nd',
+    'రెండు',
+    'రెండవ',
+    'రెండోది',
+    'రెండవది',
+    'दूसरा',
+    'दूसरा वाला',
+    'दो',
+    'नंबर दो'
+  ],
+  [
+    '3',
+    'three',
+    'third',
+    'third one',
+    'option 3',
+    'option three',
+    'number 3',
+    'number three',
+    'the third',
+    'the third one',
+    '3rd',
+    'మూడు',
+    'మూడవ',
+    'మూడోది',
+    'మూడవది',
+    'तीसरा',
+    'तीसरा वाला',
+    'तीन',
+    'नंबर तीन'
+  ],
+  [
+    '4',
+    'four',
+    'fourth',
+    'fourth one',
+    'option 4',
+    'option four',
+    'number 4',
+    'number four',
+    'the fourth',
+    'the fourth one',
+    '4th',
+    'నాలుగు',
+    'నాలుగవ',
+    'నాలుగోది',
+    'నాలుగవది',
+    'चौथा',
+    'चौथा वाला',
+    'चार',
+    'नंबर चार'
+  ],
+  [
+    '5',
+    'five',
+    'fifth',
+    'fifth one',
+    'option 5',
+    'option five',
+    'number 5',
+    'number five',
+    'the fifth',
+    'the fifth one',
+    '5th',
+    'ఐదు',
+    'ఐదవ',
+    'ఐదోది',
+    'ఐదవది',
+    'पांचवा',
+    'पाँचवाँ',
+    'पांच',
+    'पाँच',
+    'नंबर पांच'
+  ]
+].map((group) => new Set(group.map((item) => normalizeText(item))));
+
+export function isRepeatCommand(query) {
+  const norm = normalizeText(query);
+  return Boolean(norm && REPEAT_COMMANDS.has(norm));
+}
+
+export function isStopSpeakingCommand(query) {
+  const norm = normalizeText(query);
+  return Boolean(norm && STOP_SPEAKING_COMMANDS.has(norm));
+}
+
+export function isCancelCommand(query) {
+  const norm = normalizeText(query);
+  return Boolean(norm && CANCEL_COMMANDS.has(norm));
+}
+
+export function isHelpCommand(query) {
+  const norm = normalizeText(query);
+  return Boolean(norm && HELP_COMMANDS.has(norm));
+}
+
+export function isBareChangeDestinationCommand(query) {
+  const norm = normalizeText(query);
+  return Boolean(norm && BARE_CHANGE_DESTINATION_COMMANDS.has(norm));
+}
+
+const START_ONLY_PATTERNS = [
+  /^(?:i am|i m|im)\s+(?:currently\s+|right now\s+)?(?:at|in|near)\s+(.+?)(?:\s+now|\s+right now)?$/,
+  /^my current location is\s+(.+)$/,
+  /^(?:start|starting)\s+from\s+(.+)$/,
+  /^(?:నేను\s+)?(?:ఇప్పుడు\s+)?(.+?)\s+(?:దగ్గర|వద్ద|లో)\s+ఉన్నాను$/,
+  /^నా ప్రస్తుత స్థలం\s+(.+)$/,
+  /^(.+?)\s+(?:నుంచి|నుండి)\s+మొదలుపెట్టు$/,
+  /^(?:मैं\s+)?(?:अभी\s+)?(.+?)\s+(?:के पास|में|पर)\s+(?:हूँ|हूं)$/,
+  /^मेरी\s+(?:वर्तमान|मौजूदा)\s+जगह\s+(.+?)(?:\s+है)?$/,
+  /^(.+?)\s+से शुरू\s+(?:करो|कीजिए|करें)$/
+];
+
+export function extractStartOnlyFragment(query) {
+  const norm = normalizeText(query);
+  if (!norm) {
+    return null;
+  }
+  const parsed = parseFromToQuery(norm);
+  if (parsed && resolveLocationFragment(parsed.endFragment).status !== 'unknown') {
+    return null;
+  }
+  for (const pattern of START_ONLY_PATTERNS) {
+    const match = norm.match(pattern);
+    if (match?.[1]?.trim()) {
+      return match[1].trim();
+    }
+  }
+  return null;
+}
+
+function isSuccessfulNavigationResult(result) {
+  return Boolean(
+    result &&
+    (result.status === 'found' ||
+      result.status === 'staff_assisted' ||
+      result.status === 'emergency' ||
+      result.status === 'restricted')
+  );
+}
+
+function getNoRepeatMessage(language) {
+  if (language === 'te') {
+    return 'మళ్లీ చెప్పడానికి మునుపటి దారి లేదు. దయచేసి మీరు వెళ్లాలనుకునే స్థలాన్ని అడగండి.';
+  }
+  if (language === 'hi') {
+    return 'दोहराने के लिए अभी कोई पिछला रास्ता नहीं है। कृपया अपने गंतव्य के बारे में पूछें।';
+  }
+  return 'There are no previous directions to repeat yet. Please ask for a destination.';
+}
+
+function getCancelledMessage(language) {
+  if (language === 'te') {
+    return 'ప్రస్తుత అభ్యర్థన రద్దు చేయబడింది. మీరు ఎక్కడికి వెళ్లాలనుకుంటున్నారో అడగండి.';
+  }
+  if (language === 'hi') {
+    return 'वर्तमान अनुरोध रद्द कर दिया गया है। कृपया बताएं कि आप कहाँ जाना चाहते हैं।';
+  }
+  return 'Cancelled. Ask where you would like to go whenever you are ready.';
+}
+
+function getHelpMessage(language) {
+  if (language === 'te') {
+    return 'మీరు విభాగాలు, డాక్టర్లు, స్కాన్లు, లాబొరేటరీలు, వార్డులు లేదా రెండు స్థానాల మధ్య దారుల గురించి అడగవచ్చు—ఉదాహరణకు "బ్లడ్ ల్యాబ్ నుంచి ఫార్మసీ". స్పష్టత అడిగినప్పుడు పేరు లేదా మొదటిది, రెండవది అని చెప్పండి. మళ్లీ చెప్పు, మాట్లాడటం ఆపు, లేదా రద్దు చేయి అని కూడా చెప్పవచ్చు.';
+  }
+  if (language === 'hi') {
+    return 'आप विभागों, डॉक्टरों, स्कैन, लैबोरेटरी, वार्ड या दो स्थानों के बीच का रास्ता पूछ सकते हैं—जैसे "ब्लड लैब से फार्मेसी"। विकल्प आने पर नाम या पहला, दूसरा बोलें। आप फिर से बताओ, बोलना बंद करो, या छोड़ दो भी कह सकते हैं।';
+  }
+  return 'You can ask for directions to departments, doctors, scans, laboratories, wards, or routes between locations—for example, "Blood Lab to Pharmacy". You can also choose clarification options by name or number, or say repeat that, stop speaking, or cancel.';
+}
+
+function buildHelpResult(language) {
+  return {
+    status: 'help',
+    language,
+    isUrgentEmergency: false,
+    requiresStaffAssistance: false,
+    policy: null,
+    startingLocation: null,
+    destination: null,
+    steps: [],
+    notice: null,
+    message: getHelpMessage(language),
+    options: []
+  };
+}
+
+export function isEchoOfActiveSpeech(transcript, activeSpokenText) {
+  const normTranscript = normalizeText(transcript);
+  const normActive = normalizeText(activeSpokenText);
+  if (!normTranscript || !normActive || normTranscript.length < 8) {
+    return false;
+  }
+  if (
+    isStopSpeakingCommand(normTranscript) ||
+    isCancelCommand(normTranscript) ||
+    isRepeatCommand(normTranscript) ||
+    isHelpCommand(normTranscript)
+  ) {
+    return false;
+  }
+  return normActive.includes(normTranscript);
+}
+
+function getChangeDestinationPrompt(language) {
+  if (language === 'te') {
+    return 'మీరు ఏ కొత్త స్థానానికి వెళ్లాలనుకుంటున్నారో చెప్పండి.';
+  }
+  if (language === 'hi') {
+    return 'कृपया बताएं कि आप अब किस स्थान पर जाना चाहते हैं।';
+  }
+  return 'Sure, where would you like to go instead?';
+}
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hasWholeToken(haystack, needle) {
+  if (!haystack || !needle) return false;
+  if (/^[\x20-\x7E]+$/.test(needle) || needle.length <= 2) {
+    return new RegExp(`(?:^| )${escapeRegExp(needle)}(?:$| )`).test(haystack);
+  }
+  return haystack.includes(needle);
+}
+
+/**
+ * Match a spoken or typed clarification answer against pending clarification options.
+ * Supports exact/phrase option ID/name matches and strict ordinal responses.
+ * Returns the uniquely matched option or null when ambiguous/unmatched.
+ */
+export function matchClarificationOption(query, options) {
+  const normQuery = normalizeText(query);
+  if (!normQuery || !Array.isArray(options) || options.length === 0) {
+    return null;
+  }
+
+  for (let idx = 0; idx < ORDINAL_INDEX_GROUPS.length; idx += 1) {
+    if (idx < options.length && ORDINAL_INDEX_GROUPS[idx].has(normQuery)) {
+      return options[idx];
+    }
+  }
+
+  const scored = [];
+  for (const option of options) {
+    const rawCandidates = [
+      option?.id ? option.id.replace(/-/g, ' ') : '',
+      option?.name ? option.name.split(' — ')[0] : '',
+      option?.name || '',
+      option?.nameEn ? option.nameEn.split(' — ')[0] : '',
+      option?.nameEn || ''
+    ];
+
+    let bestScore = 0;
+    for (const candidate of rawCandidates) {
+      const normCand = normalizeText(candidate);
+      if (!normCand) continue;
+
+      if (normQuery === normCand) {
+        bestScore = Math.max(bestScore, 1000 + normCand.length);
+      } else if (hasWholeToken(normQuery, normCand)) {
+        bestScore = Math.max(bestScore, 200 + normCand.length);
+      } else if (normQuery.length >= 2 && hasWholeToken(normCand, normQuery)) {
+        bestScore = Math.max(bestScore, 100 + normQuery.length);
+      }
+    }
+
+    if (bestScore > 0) {
+      scored.push({ option, score: bestScore });
+    }
+  }
+
+  if (scored.length === 0) return null;
+  scored.sort((a, b) => b.score - a.score);
+  const topScore = scored[0].score;
+  const tied = scored.filter((item) => item.score === topScore);
+  return tied.length === 1 ? tied[0].option : null;
+}
 
 export function useVoiceAssistant(initialLanguage = 'en') {
   const [language, setLanguageState] = useState(initialLanguage);
@@ -35,10 +521,22 @@ export function useVoiceAssistant(initialLanguage = 'en') {
   const [voiceDiagnostics, setVoiceDiagnostics] = useState(null);
 
   const recognizerRef = useRef(null);
+  const querySeqRef = useRef(0);
   const languageRef = useRef(language);
   languageRef.current = language;
   const startIdRef = useRef(startingLocationId);
   startIdRef.current = startingLocationId;
+  const navResultRef = useRef(navResult);
+  navResultRef.current = navResult;
+  const pendingDestinationQueryRef = useRef(null);
+  const isListeningRef = useRef(isListening);
+  isListeningRef.current = isListening;
+  const isSpeakingRef = useRef(isSpeaking);
+  isSpeakingRef.current = isSpeaking;
+  const pendingResumeListeningRef = useRef(false);
+  const clarificationAutoResumeCountRef = useRef(0);
+  const startListeningRef = useRef(null);
+  const activeSpokenTextRef = useRef('');
 
   const speechSupported = isSpeechRecognitionSupported();
   const ttsSupported = isSpeechSynthesisSupported();
@@ -47,6 +545,17 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     () => getStartingLocationOptions(language),
     [language]
   );
+
+  const advanceStartingLocationFromResult = useCallback((result) => {
+    if (
+      isSuccessfulNavigationResult(result) &&
+      result?.destination?.id &&
+      result.destination.policy !== 'restricted'
+    ) {
+      setStartingLocationIdState(result.destination.id);
+      startIdRef.current = result.destination.id;
+    }
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -76,14 +585,20 @@ export function useVoiceAssistant(initialLanguage = 'en') {
   }, []);
 
   const stopAudio = useCallback(() => {
+    pendingResumeListeningRef.current = false;
+    activeSpokenTextRef.current = '';
     stopSpeaking();
+    isSpeakingRef.current = false;
     setIsSpeaking(false);
   }, []);
 
   const stopListening = useCallback(() => {
+    pendingResumeListeningRef.current = false;
+    clarificationAutoResumeCountRef.current = 0;
     if (recognizerRef.current) {
       recognizerRef.current.stop();
     }
+    isListeningRef.current = false;
     setIsListening(false);
   }, []);
 
@@ -101,92 +616,685 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     }
   }, []);
 
+  const triggerAutoResumeIfEligible = useCallback((seq, isClarification) => {
+    if (
+      pendingResumeListeningRef.current &&
+      seq === querySeqRef.current &&
+      (!isClarification || navResultRef.current?.status === 'clarification_needed')
+    ) {
+      pendingResumeListeningRef.current = false;
+      if (!isListeningRef.current) {
+        startListeningRef.current?.();
+      }
+    }
+  }, []);
+
+  const scheduleAutoResume = useCallback(
+    (source, speechOutcome, speechCompleted, seq, isClarification) => {
+      if (source !== 'voice' || !speechSupported) {
+        return;
+      }
+      if (isClarification) {
+        if (clarificationAutoResumeCountRef.current >= 1) {
+          return;
+        }
+        clarificationAutoResumeCountRef.current += 1;
+      } else {
+        clarificationAutoResumeCountRef.current = 0;
+      }
+
+      if (speechOutcome?.spoken && !speechCompleted) {
+        // Barge-in: keep/start recognition during TTS without cancelling audio;
+        // if browser rejects simultaneous recognition, onError sets pendingResumeListeningRef.
+        if (!isListeningRef.current) {
+          startListeningRef.current?.({ preserveAudio: true });
+        }
+        pendingResumeListeningRef.current = true;
+      } else if (!isListeningRef.current) {
+        startListeningRef.current?.();
+      }
+    },
+    [speechSupported]
+  );
+
+  const speakNotice = useCallback(
+    async (text, { source = 'text', seq, autoResume = false } = {}) => {
+      let speechCompleted = false;
+      activeSpokenTextRef.current = normalizeText(text);
+      const outcome = await speakResponse({
+        text,
+        language: languageRef.current,
+        onStart: () => {
+          isSpeakingRef.current = true;
+          setIsSpeaking(true);
+          if (autoResume && speechSupported && !isListeningRef.current) {
+            startListeningRef.current?.({ preserveAudio: true });
+          }
+        },
+        onEnd: () => {
+          speechCompleted = true;
+          activeSpokenTextRef.current = '';
+          isSpeakingRef.current = false;
+          setIsSpeaking(false);
+          if (autoResume && seq !== undefined) {
+            triggerAutoResumeIfEligible(seq, false);
+          }
+        },
+        onError: () => {
+          speechCompleted = true;
+          activeSpokenTextRef.current = '';
+          isSpeakingRef.current = false;
+          setIsSpeaking(false);
+          if (autoResume && seq !== undefined) {
+            triggerAutoResumeIfEligible(seq, false);
+          }
+        }
+      });
+
+      if (!outcome?.spoken) {
+        activeSpokenTextRef.current = '';
+      }
+
+      if (autoResume && seq !== undefined && seq === querySeqRef.current) {
+        scheduleAutoResume(source, outcome, speechCompleted, seq, false);
+      }
+      return outcome;
+    },
+    [scheduleAutoResume, triggerAutoResumeIfEligible]
+  );
+
+  const selectClarification = useCallback(
+    async (option, { fromVoice = false } = {}) => {
+      const currentLang = languageRef.current;
+      const currentNav = navResultRef.current;
+      pendingResumeListeningRef.current = false;
+      clarificationAutoResumeCountRef.current = 0;
+      const resumeSource = fromVoice ? 'voice' : 'clarification';
+
+      // If clarifying starting location, update starting location and continue to preserved destination
+      if (currentNav?.clarificationTarget === 'start') {
+        const pendingDest = pendingDestinationQueryRef.current;
+        pendingDestinationQueryRef.current = null;
+        setStartingLocationIdState(option.id);
+        startIdRef.current = option.id;
+
+        if (pendingDest) {
+          const seq = ++querySeqRef.current;
+          setRecognizedQuery(pendingDest);
+          setIsProcessing(true);
+          setStatusNotice(null);
+          let speechCompleted = false;
+
+          try {
+            const outcome = await processNavigationQuery({
+              query: pendingDest,
+              language: currentLang,
+              startingLocationId: option.id,
+              source: 'clarification',
+              onSpeechStart: () => {
+                isSpeakingRef.current = true;
+                setIsSpeaking(true);
+                if (fromVoice && speechSupported && !isListeningRef.current) {
+                  startListeningRef.current?.({ preserveAudio: true });
+                }
+              },
+              onSpeechEnd: () => {
+                speechCompleted = true;
+                isSpeakingRef.current = false;
+                setIsSpeaking(false);
+                triggerAutoResumeIfEligible(seq, false);
+              },
+              onSpeechError: () => {
+                speechCompleted = true;
+                isSpeakingRef.current = false;
+                setIsSpeaking(false);
+                triggerAutoResumeIfEligible(seq, false);
+              }
+            });
+
+            if (seq !== querySeqRef.current) {
+              return outcome;
+            }
+
+            navResultRef.current = outcome.result;
+            setNavResult(outcome.result);
+            advanceStartingLocationFromResult(outcome.result);
+            handleSpeechOutcome(outcome.speechOutcome);
+            scheduleAutoResume(
+              resumeSource,
+              outcome.speechOutcome,
+              speechCompleted,
+              seq,
+              outcome.result?.status === 'clarification_needed'
+            );
+            return outcome;
+          } finally {
+            if (seq === querySeqRef.current) {
+              setIsProcessing(false);
+            }
+          }
+        }
+
+        const seq = ++querySeqRef.current;
+        setIsProcessing(false);
+        navResultRef.current = null;
+        setNavResult(null);
+        const startSetMsg =
+          currentLang === 'te'
+            ? `ప్రారంభ స్థానం ${option.name} కు సెట్ చేయబడింది. ఇప్పుడు మీరు ఎక్కడికి వెళ్లాలనుకుంటున్నారో అడగండి.`
+            : currentLang === 'hi'
+              ? `प्रारंभिक स्थान ${option.name} पर सेट किया गया है। अब पूछें कि आप कहाँ जाना चाहते हैं।`
+              : `Starting location set to ${option.name}. Now ask where you would like to go.`;
+        setStatusNotice({ type: 'info', message: startSetMsg });
+        if (fromVoice) {
+          await speakNotice(startSetMsg, { source: 'voice', seq, autoResume: true });
+        }
+        return;
+      }
+
+      pendingDestinationQueryRef.current = null;
+      const seq = ++querySeqRef.current;
+      setRecognizedQuery(option.name);
+      setIsProcessing(true);
+      setStatusNotice(null);
+      let speechCompleted = false;
+
+      try {
+        const outcome = await processClarificationSelection({
+          destinationId: option.id,
+          language: currentLang,
+          startingLocationId: startIdRef.current,
+          onSpeechStart: () => {
+            isSpeakingRef.current = true;
+            setIsSpeaking(true);
+            if (fromVoice && speechSupported && !isListeningRef.current) {
+              startListeningRef.current?.({ preserveAudio: true });
+            }
+          },
+          onSpeechEnd: () => {
+            speechCompleted = true;
+            isSpeakingRef.current = false;
+            setIsSpeaking(false);
+            triggerAutoResumeIfEligible(seq, false);
+          },
+          onSpeechError: () => {
+            speechCompleted = true;
+            isSpeakingRef.current = false;
+            setIsSpeaking(false);
+            triggerAutoResumeIfEligible(seq, false);
+          }
+        });
+
+        if (seq !== querySeqRef.current) {
+          return outcome;
+        }
+
+        if (outcome) {
+          navResultRef.current = outcome.result;
+          setNavResult(outcome.result);
+          advanceStartingLocationFromResult(outcome.result);
+          handleSpeechOutcome(outcome.speechOutcome);
+          scheduleAutoResume(resumeSource, outcome.speechOutcome, speechCompleted, seq, false);
+        }
+        return outcome;
+      } finally {
+        if (seq === querySeqRef.current) {
+          setIsProcessing(false);
+        }
+      }
+    },
+    [
+      advanceStartingLocationFromResult,
+      handleSpeechOutcome,
+      scheduleAutoResume,
+      speakNotice,
+      speechSupported,
+      triggerAutoResumeIfEligible
+    ]
+  );
+
+  const replayAudio = useCallback(
+    async ({ source = 'text', autoResume = false } = {}) => {
+      const currentNav = navResultRef.current;
+      if (!currentNav) return;
+      const spokenText = buildSpokenText(currentNav);
+      if (!spokenText) return;
+
+      const seq = querySeqRef.current;
+      let speechCompleted = false;
+      activeSpokenTextRef.current = normalizeText(spokenText);
+
+      const outcome = await speakResponse({
+        text: spokenText,
+        language: languageRef.current,
+        onStart: () => {
+          isSpeakingRef.current = true;
+          setIsSpeaking(true);
+          if (autoResume && speechSupported && !isListeningRef.current) {
+            startListeningRef.current?.({ preserveAudio: true });
+          }
+        },
+        onEnd: () => {
+          speechCompleted = true;
+          activeSpokenTextRef.current = '';
+          isSpeakingRef.current = false;
+          setIsSpeaking(false);
+          if (autoResume) {
+            triggerAutoResumeIfEligible(seq, false);
+          }
+        },
+        onError: () => {
+          speechCompleted = true;
+          activeSpokenTextRef.current = '';
+          isSpeakingRef.current = false;
+          setIsSpeaking(false);
+          if (autoResume) {
+            triggerAutoResumeIfEligible(seq, false);
+          }
+        }
+      });
+      if (!outcome?.spoken) {
+        activeSpokenTextRef.current = '';
+      }
+      handleSpeechOutcome(outcome);
+      if (autoResume && seq === querySeqRef.current) {
+        scheduleAutoResume(source, outcome, speechCompleted, seq, false);
+      }
+      return outcome;
+    },
+    [handleSpeechOutcome, scheduleAutoResume, triggerAutoResumeIfEligible]
+  );
+
   const runQuery = useCallback(
     async (query, source = 'text') => {
-      const currentLang = languageRef.current;
+      pendingResumeListeningRef.current = false;
+
+      const activeLang = languageRef.current;
+
+      // 1. Stop speaking (without overwriting navResult, advancing location, or starting a lookup)
+      if (isStopSpeakingCommand(query)) {
+        ++querySeqRef.current;
+        setIsProcessing(false);
+        stopAudio();
+        setInterimTranscript('');
+        return { stoppedSpeaking: true, result: navResultRef.current };
+      }
+
+      // 2. Repeat previous response (or explain no previous directions exist)
+      if (isRepeatCommand(query)) {
+        if (isSpeakingRef.current) {
+          stopAudio();
+        }
+        const seq = ++querySeqRef.current;
+        setIsProcessing(false);
+        setInterimTranscript('');
+        if (isSuccessfulNavigationResult(navResultRef.current)) {
+          setStatusNotice(null);
+          return replayAudio({ source, autoResume: source === 'voice' });
+        }
+        const noRepeatMsg = getNoRepeatMessage(activeLang);
+        setStatusNotice({ type: 'info', message: noRepeatMsg });
+        const outcome = await speakNotice(noRepeatMsg, {
+          source,
+          seq,
+          autoResume: source === 'voice'
+        });
+        return { repeated: false, speechOutcome: outcome };
+      }
+
+      // 3. Cancel current interaction (clears pending clarification/context & stops audio safely)
+      if (isCancelCommand(query)) {
+        ++querySeqRef.current;
+        pendingDestinationQueryRef.current = null;
+        clarificationAutoResumeCountRef.current = 0;
+        stopAudio();
+        setIsProcessing(false);
+        setInterimTranscript('');
+        if (navResultRef.current?.status === 'clarification_needed') {
+          navResultRef.current = null;
+          setNavResult(null);
+        }
+        const cancelMsg = getCancelledMessage(activeLang);
+        setStatusNotice({ type: 'info', message: cancelMsg });
+        const outcome = await speakNotice(cancelMsg, { source, autoResume: false });
+        return { cancelled: true, speechOutcome: outcome };
+      }
+
+      // 4. Help / supported commands -> dedicated Help result without modifying start/destination
+      if (isHelpCommand(query)) {
+        if (isSpeakingRef.current) {
+          stopAudio();
+        }
+        const seq = ++querySeqRef.current;
+        setIsProcessing(false);
+        setInterimTranscript('');
+        setRecognizedQuery(query);
+        setStatusNotice(null);
+        const helpResult = buildHelpResult(activeLang);
+        navResultRef.current = helpResult;
+        setNavResult(helpResult);
+        const outcome = await speakNotice(helpResult.message, {
+          source,
+          seq,
+          autoResume: source === 'voice'
+        });
+        return { help: true, result: helpResult, speechOutcome: outcome };
+      }
+
+      // If assistant is currently speaking, interrupt active TTS/Piper audio immediately
+      if (isSpeakingRef.current) {
+        stopAudio();
+      }
+
+      // 5. Resolve a pending clarification
+      const currentNav = navResultRef.current;
+      if (
+        currentNav?.status === 'clarification_needed' &&
+        Array.isArray(currentNav.options) &&
+        currentNav.options.length > 0
+      ) {
+        const matchedOption = matchClarificationOption(query, currentNav.options);
+        if (matchedOption) {
+          setInterimTranscript('');
+          return selectClarification(matchedOption, { fromVoice: source === 'voice' });
+        }
+      }
+
+      // 6a. Bare "change destination" without naming a new destination
+      if (isBareChangeDestinationCommand(query)) {
+        const seq = ++querySeqRef.current;
+        pendingDestinationQueryRef.current = null;
+        setIsProcessing(false);
+        setInterimTranscript('');
+        const promptMsg = getChangeDestinationPrompt(activeLang);
+        setStatusNotice({ type: 'info', message: promptMsg });
+        const outcome = await speakNotice(promptMsg, {
+          source,
+          seq,
+          autoResume: source === 'voice'
+        });
+        return { changeDestinationPrompt: true, speechOutcome: outcome };
+      }
+
+      // 6b. Starting-location-only statement (e.g. "I am at CT Scan now", "Start from Main Reception")
+      const startOnlyFragment = extractStartOnlyFragment(query);
+      if (startOnlyFragment) {
+        const startRes = resolveLocationFragment(startOnlyFragment);
+        if (startRes.status === 'matched' && startRes.dest?.policy !== 'restricted') {
+          const seq = ++querySeqRef.current;
+          setInterimTranscript('');
+          setStartingLocationIdState(startRes.id);
+          startIdRef.current = startRes.id;
+
+          const pendingDest = pendingDestinationQueryRef.current;
+          pendingDestinationQueryRef.current = null;
+
+          if (pendingDest) {
+            return runQuery(pendingDest, source);
+          }
+
+          if (
+            isSuccessfulNavigationResult(navResultRef.current) &&
+            navResultRef.current?.destination?.id &&
+            navResultRef.current.destination.policy !== 'restricted'
+          ) {
+            const updated = getDestinationById(
+              navResultRef.current.destination.id,
+              activeLang,
+              startRes.id
+            );
+            if (updated) {
+              navResultRef.current = updated;
+              setNavResult(updated);
+              advanceStartingLocationFromResult(updated);
+              setStatusNotice(null);
+              const spoken = buildSpokenText(updated);
+              const speechOutcome = spoken
+                ? await speakNotice(spoken, {
+                  source,
+                  seq,
+                  autoResume: source === 'voice'
+                })
+                : { spoken: false, reason: 'empty-text' };
+              return { result: updated, speechOutcome };
+            }
+          }
+
+          const startLabel =
+            startRes.id === 'main-reception'
+              ? activeLang === 'te'
+                ? 'మెయిన్ రిసెప్షన్'
+                : activeLang === 'hi'
+                  ? 'मुख्य रिसेप्शन'
+                  : 'Main Reception'
+              : startRes.dest?.name?.[activeLang] || startRes.dest?.name?.en || startOnlyFragment;
+
+          const updatedMsg =
+            activeLang === 'te'
+              ? `ప్రారంభ స్థానం ${startLabel} కు మార్చబడింది. ఇప్పుడు మీరు ఎక్కడికి వెళ్లాలనుకుంటున్నారో అడగండి.`
+              : activeLang === 'hi'
+                ? `प्रारंभिक स्थान ${startLabel} पर सेट किया गया है। अब पूछें कि आप कहाँ जाना चाहते हैं।`
+                : `Starting location set to ${startLabel}. Where would you like to go?`;
+
+          setStatusNotice({ type: 'info', message: updatedMsg });
+          const speechOutcome = await speakNotice(updatedMsg, {
+            source,
+            seq,
+            autoResume: source === 'voice'
+          });
+          return { startUpdated: startRes.id, speechOutcome };
+        }
+      }
+
+      // 7. Process ordinary navigation queries (and destination corrections/follow-ups)
+      pendingDestinationQueryRef.current = null;
+      const seq = ++querySeqRef.current;
       const currentStartId = startIdRef.current;
       setRecognizedQuery(query);
       setInterimTranscript('');
       setIsProcessing(true);
       setStatusNotice(null);
 
+      let speechCompleted = false;
+
       try {
         const outcome = await processNavigationQuery({
           query,
-          language: currentLang,
+          language: activeLang,
           startingLocationId: currentStartId,
           source,
-          onSpeechStart: () => setIsSpeaking(true),
-          onSpeechEnd: () => setIsSpeaking(false),
-          onSpeechError: () => setIsSpeaking(false)
+          onSpeechStart: () => {
+            isSpeakingRef.current = true;
+            setIsSpeaking(true);
+            if (
+              source === 'voice' &&
+              speechSupported &&
+              !isListeningRef.current &&
+              clarificationAutoResumeCountRef.current < 1
+            ) {
+              startListeningRef.current?.({ preserveAudio: true });
+            }
+          },
+          onSpeechEnd: () => {
+            speechCompleted = true;
+            activeSpokenTextRef.current = '';
+            isSpeakingRef.current = false;
+            setIsSpeaking(false);
+            triggerAutoResumeIfEligible(seq, navResultRef.current?.status === 'clarification_needed');
+          },
+          onSpeechError: () => {
+            speechCompleted = true;
+            activeSpokenTextRef.current = '';
+            isSpeakingRef.current = false;
+            setIsSpeaking(false);
+            triggerAutoResumeIfEligible(seq, navResultRef.current?.status === 'clarification_needed');
+          }
         });
 
-        setNavResult(outcome.result);
-        if (outcome.result?.startingLocation?.id) {
-          setStartingLocationIdState(outcome.result.startingLocation.id);
-          startIdRef.current = outcome.result.startingLocation.id;
+        if (seq !== querySeqRef.current) {
+          return outcome;
         }
+
+        if (
+          outcome.result?.status === 'clarification_needed' &&
+          outcome.result?.clarificationTarget === 'start'
+        ) {
+          const parsed = parseFromToQuery(normalizeText(query));
+          if (parsed?.endFragment) {
+            pendingDestinationQueryRef.current = parsed.endFragment;
+          }
+        }
+
+        navResultRef.current = outcome.result;
+        setNavResult(outcome.result);
+        activeSpokenTextRef.current =
+          outcome.speechOutcome?.spoken && !speechCompleted
+            ? normalizeText(outcome.spokenText || '')
+            : '';
+        advanceStartingLocationFromResult(outcome.result);
         handleSpeechOutcome(outcome.speechOutcome);
+
+        const isClarification = outcome.result?.status === 'clarification_needed';
+        const shouldAutoResume =
+          isClarification || isSuccessfulNavigationResult(outcome.result);
+        if (shouldAutoResume) {
+          scheduleAutoResume(
+            source,
+            outcome.speechOutcome,
+            speechCompleted,
+            seq,
+            isClarification
+          );
+        } else {
+          clarificationAutoResumeCountRef.current = 0;
+        }
+
         return outcome;
       } finally {
-        setIsProcessing(false);
+        if (seq === querySeqRef.current) {
+          setIsProcessing(false);
+        }
       }
     },
-    [handleSpeechOutcome]
+    [
+      advanceStartingLocationFromResult,
+      handleSpeechOutcome,
+      replayAudio,
+      scheduleAutoResume,
+      selectClarification,
+      speakNotice,
+      speechSupported,
+      stopAudio,
+      triggerAutoResumeIfEligible
+    ]
   );
 
-  const startListening = useCallback(() => {
-    if (isListening) return;
+  const startListening = useCallback(
+    ({ preserveAudio = false } = {}) => {
+      if (isListeningRef.current) return;
 
-    stopAudio();
-    setInterimTranscript('');
-    setStatusNotice(null);
+      if (!preserveAudio) {
+        stopAudio();
+        setStatusNotice(null);
+      }
+      setInterimTranscript('');
 
-    if (!speechSupported) {
-      const err = mapRecognitionError('unsupported', languageRef.current);
-      setStatusNotice({ type: 'warning', message: err.message });
-      return;
-    }
+      if (!speechSupported) {
+        const err = mapRecognitionError('unsupported', languageRef.current);
+        setStatusNotice({ type: 'warning', message: err.message });
+        return;
+      }
 
-    const recognizer = createSpeechRecognizer({
-      language: languageRef.current,
-      onStart: () => {
-        setIsListening(true);
-      },
-      onInterim: (text) => {
-        setInterimTranscript(text);
-      },
-      onResult: (finalText) => {
-        setIsListening(false);
-        setRecognizedQuery(finalText);
-        runQuery(finalText, 'voice');
-      },
-      onError: (err) => {
-        setIsListening(false);
-        setInterimTranscript('');
-        if (err.type !== 'aborted') {
+      let bargeInHandled = false;
+      let recognizer = null;
+
+      recognizer = createSpeechRecognizer({
+        language: languageRef.current,
+        onStart: () => {
+          isListeningRef.current = true;
+          setIsListening(true);
+        },
+        onInterim: (text) => {
+          setInterimTranscript(text);
+          if (bargeInHandled || !isSpeakingRef.current) {
+            return;
+          }
+          if (
+            isStopSpeakingCommand(text) ||
+            isCancelCommand(text) ||
+            isRepeatCommand(text)
+          ) {
+            bargeInHandled = true;
+            isListeningRef.current = false;
+            setIsListening(false);
+            recognizer?.abort();
+            runQuery(text, 'voice');
+            return;
+          }
+          // Non-echo user speech (e.g., Telugu/Hindi destination correction) during TTS:
+          // silence TTS immediately so it doesn't talk over the user or reset the inactivity timer.
+          if (
+            text.trim().length >= 2 &&
+            !isEchoOfActiveSpeech(text, activeSpokenTextRef.current)
+          ) {
+            stopAudio();
+          }
+        },
+        onResult: (finalText) => {
+          isListeningRef.current = false;
+          setIsListening(false);
+          if (bargeInHandled || !finalText || !finalText.trim()) {
+            return;
+          }
+          if (
+            isSpeakingRef.current &&
+            isEchoOfActiveSpeech(finalText, activeSpokenTextRef.current)
+          ) {
+            return;
+          }
+          setRecognizedQuery(finalText);
+          runQuery(finalText, 'voice');
+        },
+        onError: (err) => {
+          isListeningRef.current = false;
+          setIsListening(false);
+          setInterimTranscript('');
+          if (bargeInHandled || err.type === 'aborted') {
+            return;
+          }
+          // If browser blocks/ends simultaneous recognition while TTS is speaking,
+          // silently fall back to resuming once TTS completes.
+          if (isSpeakingRef.current) {
+            pendingResumeListeningRef.current = true;
+            return;
+          }
           setStatusNotice({
             type: err.type === 'no-speech' || err.type === 'timeout' ? 'info' : 'warning',
             message: err.message
           });
+        },
+        onEnd: () => {
+          isListeningRef.current = false;
+          setIsListening(false);
         }
-      },
-      onEnd: () => {
-        setIsListening(false);
-      }
-    });
+      });
 
-    recognizerRef.current = recognizer;
-    recognizer.start();
-  }, [isListening, speechSupported, stopAudio, runQuery]);
+      recognizerRef.current = recognizer;
+      recognizer.start();
+    },
+    [speechSupported, stopAudio, runQuery]
+  );
+
+  startListeningRef.current = startListening;
 
   const toggleListening = useCallback(() => {
-    if (isListening) {
+    if (isListeningRef.current) {
       stopListening();
     } else {
+      clarificationAutoResumeCountRef.current = 0;
       startListening();
     }
-  }, [isListening, startListening, stopListening]);
+  }, [startListening, stopListening]);
 
   const submitTextQuery = useCallback(
     async (overrideQuery) => {
@@ -196,54 +1304,13 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     [runQuery, textInput]
   );
 
-  const selectClarification = useCallback(
-    async (option) => {
-      const currentLang = languageRef.current;
-
-      // If clarifying starting location, update starting location and prompt for destination
-      if (navResult?.clarificationTarget === 'start') {
-        setStartingLocationIdState(option.id);
-        startIdRef.current = option.id;
-        setNavResult(null);
-        setStatusNotice({
-          type: 'info',
-          message:
-            currentLang === 'te'
-              ? `ప్రారంభ స్థానం ${option.name} కు సెట్ చేయబడింది. ఇప్పుడు మీరు ఎక్కడికి వెళ్లాలనుకుంటున్నారో అడగండి.`
-              : currentLang === 'hi'
-                ? `प्रारंभिक स्थान ${option.name} पर सेट किया गया है। अब पूछें कि आप कहाँ जाना चाहते हैं।`
-                : `Starting location set to ${option.name}. Now ask where you would like to go.`
-        });
-        return;
-      }
-
-      setRecognizedQuery(option.name);
-      setIsProcessing(true);
-      setStatusNotice(null);
-
-      try {
-        const outcome = await processClarificationSelection({
-          destinationId: option.id,
-          language: currentLang,
-          startingLocationId: startIdRef.current,
-          onSpeechStart: () => setIsSpeaking(true),
-          onSpeechEnd: () => setIsSpeaking(false),
-          onSpeechError: () => setIsSpeaking(false)
-        });
-
-        if (outcome) {
-          setNavResult(outcome.result);
-          handleSpeechOutcome(outcome.speechOutcome);
-        }
-      } finally {
-        setIsProcessing(false);
-      }
-    },
-    [handleSpeechOutcome, navResult]
-  );
-
   const setStartingLocationId = useCallback(
     (nextStartId) => {
+      pendingDestinationQueryRef.current = null;
+      pendingResumeListeningRef.current = false;
+      clarificationAutoResumeCountRef.current = 0;
+      querySeqRef.current += 1;
+      setIsProcessing(false);
       setStartingLocationIdState(nextStartId);
       startIdRef.current = nextStartId;
 
@@ -254,6 +1321,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           nextStartId
         );
         if (updated) {
+          navResultRef.current = updated;
           setNavResult(updated);
         }
       }
@@ -261,26 +1329,17 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     [navResult]
   );
 
-  const replayAudio = useCallback(async () => {
-    if (!navResult) return;
-    const spokenText = buildSpokenText(navResult);
-    if (!spokenText) return;
-
-    const outcome = await speakResponse({
-      text: spokenText,
-      language: languageRef.current,
-      onStart: () => setIsSpeaking(true),
-      onEnd: () => setIsSpeaking(false),
-      onError: () => setIsSpeaking(false)
-    });
-    handleSpeechOutcome(outcome);
-  }, [navResult, handleSpeechOutcome]);
-
   const setLanguage = useCallback(
     (nextLanguage) => {
       if (nextLanguage === languageRef.current) return;
 
+      pendingDestinationQueryRef.current = null;
+      pendingResumeListeningRef.current = false;
+      clarificationAutoResumeCountRef.current = 0;
+      querySeqRef.current += 1;
+      setIsProcessing(false);
       recognizerRef.current?.abort();
+      isListeningRef.current = false;
       setIsListening(false);
       setInterimTranscript('');
       stopAudio();
@@ -295,6 +1354,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           startIdRef.current
         );
         if (updated) {
+          navResultRef.current = updated;
           setNavResult(updated);
           setRecognizedQuery(updated.destination?.name || recognizedQuery);
         }
@@ -303,6 +1363,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           language: nextLanguage,
           startingLocationId: startIdRef.current
         });
+        navResultRef.current = updated;
         setNavResult(updated);
       }
     },

@@ -7,6 +7,7 @@ import {
   UserCheck,
   Volume2
 } from 'lucide-react';
+import IndoorMap from './IndoorMap.jsx';
 
 const LABELS = {
   en: {
@@ -15,7 +16,8 @@ const LABELS = {
     replay: 'Speak Again',
     stopSpeaking: 'Stop Voice',
     chooseOption: 'Please select one:',
-    fallbackAction: 'Go to General Enquiry Counter 3'
+    fallbackAction: 'Go to General Enquiry Counter 3',
+    helpTitle: 'How Hospital Sarathi Can Help'
   },
   te: {
     youAsked: 'మీరు అడిగినది',
@@ -23,7 +25,8 @@ const LABELS = {
     replay: 'మళ్లీ వినండి',
     stopSpeaking: 'వాయిస్ ఆపండి',
     chooseOption: 'దయచేసి ఒకటి ఎంచుకోండి:',
-    fallbackAction: 'జనరల్ ఎంక్వైరీ కౌంటర్ 3 కి వెళ్లండి'
+    fallbackAction: 'జనరల్ ఎంక్వైరీ కౌంటర్ 3 కి వెళ్లండి',
+    helpTitle: 'హాస్పిటల్ సారథి సహాయం'
   },
   hi: {
     youAsked: 'आपने पूछा',
@@ -31,7 +34,8 @@ const LABELS = {
     replay: 'फिर से सुनें',
     stopSpeaking: 'आवाज़ रोकें',
     chooseOption: 'कृपया एक चुनें:',
-    fallbackAction: 'सामान्य पूछताछ काउंटर 3 पर जाएं'
+    fallbackAction: 'सामान्य पूछताछ काउंटर 3 पर जाएं',
+    helpTitle: 'हॉस्पिटल सारथी सहायता'
   }
 };
 
@@ -95,7 +99,11 @@ export default function ResponseCard({
             </>
           ) : (
             <h2 className="response-destination">
-              {status === 'clarification_needed' ? t.chooseOption : 'Hospital Sarathi'}
+              {status === 'clarification_needed'
+                ? t.chooseOption
+                : status === 'help'
+                  ? t.helpTitle
+                  : 'Hospital Sarathi'}
             </h2>
           )}
         </div>
@@ -136,8 +144,8 @@ export default function ResponseCard({
         </div>
       ) : null}
 
-      {(status === 'unknown' || status === 'empty') && message ? (
-        <div className="policy-banner info">
+      {(status === 'unknown' || status === 'empty' || status === 'help') && message ? (
+        <div className="policy-banner info" role={status === 'help' ? 'region' : undefined}>
           <HelpCircle size={18} aria-hidden="true" />
           <span>{message}</span>
         </div>
@@ -161,6 +169,8 @@ export default function ResponseCard({
           </div>
         </div>
       ) : null}
+
+      <IndoorMap navResult={navResult} language={language} />
 
       {status !== 'restricted' && Array.isArray(steps) && steps.length > 0 ? (
         <div className="steps-block">

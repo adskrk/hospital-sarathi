@@ -74,6 +74,65 @@ export function findShortestPath(startId, endId) {
   return null;
 }
 
+function resolveVerifiedArrivalTurn(startId, endId, endFloorId, path, usesVerticalConnector) {
+  // Only return turns that are explicitly verified in curated routes.json / hospital layout.
+  if (usesVerticalConnector && endFloorId === 'first') {
+    return 'right';
+  }
+  if (usesVerticalConnector && endFloorId === 'second') {
+    return 'left';
+  }
+  if (endId === 'emergency' && (startId === 'main-reception' || path.includes('main-reception'))) {
+    return 'right';
+  }
+  if (startId === 'main-reception' && endId === 'registration') {
+    return 'left';
+  }
+  if (startId === 'main-reception' && endId === 'pharmacy') {
+    return 'right';
+  }
+  return null;
+}
+
+function buildRoutePlanFromPath(startId, endId, path) {
+  const startNode = GRAPH_NODE_BY_ID.get(startId);
+  const endNode = GRAPH_NODE_BY_ID.get(endId);
+  const startFloor = getFloorInfo(startNode.floor, 'en');
+  const endFloor = getFloorInfo(endNode.floor, 'en');
+
+  const mode =
+    path.length === 1
+      ? 'same-node'
+      : startNode.floor === endNode.floor
+        ? 'same-floor'
+        : 'multi-floor';
+
+  const usesVerticalConnector = path.some((id) => id.startsWith('lift-'));
+  const verticalDirection =
+    mode === 'multi-floor' ? (endFloor.level > startFloor.level ? 'up' : 'down') : null;
+
+  return {
+    startId,
+    endId,
+    path,
+    mode,
+    startFloorId: startNode.floor,
+    endFloorId: endNode.floor,
+    verticalDirection,
+    usesVerticalConnector,
+    landmarks: {
+      passesMainReception: path.slice(1, -1).includes('main-reception'),
+      passesGeneralEnquiry: startId === 'main-reception' && endNode.floor !== 'ground',
+      nurseStationId: path.includes('inpatient-reception') ? 'inpatient-reception' : null
+    },
+    arrival: {
+      corridorFloorId: endNode.floor,
+      turn: resolveVerifiedArrivalTurn(startId, endId, endNode.floor, path, usesVerticalConnector),
+      corridorTag: endId === 'emergency' ? 'red-marked-emergency' : null
+    }
+  };
+}
+
 function getLiftDirectionWord(fromLevel, toLevel, language) {
   const goingUp = toLevel > fromLevel;
   if (language === 'te') return goingUp ? 'పైకి' : 'కిందికి';
@@ -111,34 +170,20 @@ function getCorridorTurnStep(floorId, endLabel, language) {
   return `Exit into the Ground Floor lobby and proceed to ${endLabel}.`;
 }
 
-/**
- * Generate concise, landmark-focused, localized step-by-step directions
- * from any valid starting node to any valid non-restricted destination using BFS.
- * Straight corridors are summarized in a single instruction without enumerating intermediate rooms.
- */
-export function generateRouteSteps(startId = 'main-reception', endId, language = 'en') {
-  if (!endId || endId === 'operation-theatre') {
-    return [];
-  }
+function buildStepsFromPlan(routePlan, language) {
+  const { startId, endId, path, mode, startFloorId, endFloorId, landmarks, arrival } = routePlan;
 
   // Preserve the curated Main Reception routes when starting at Main Reception
   if (startId === 'main-reception' && routeData.routes[endId]?.steps?.[language]) {
     return routeData.routes[endId].steps[language];
   }
 
-  const path = findShortestPath(startId, endId);
-  if (!path) {
-    return [];
-  }
-
-  const startNode = GRAPH_NODE_BY_ID.get(startId);
-  const endNode = GRAPH_NODE_BY_ID.get(endId);
   const startLabel = getGraphNodeLabel(startId, language);
   const endLabel = getGraphNodeLabel(endId, language);
-  const startFloor = getFloorInfo(startNode.floor, language);
-  const endFloor = getFloorInfo(endNode.floor, language);
+  const startFloor = getFloorInfo(startFloorId, language);
+  const endFloor = getFloorInfo(endFloorId, language);
 
-  if (path.length === 1) {
+  if (mode === 'same-node') {
     if (language === 'te') {
       return [`మీరు ఇప్పటికే ${endLabel} (${endFloor.name}) వద్ద ఉన్నారు.`];
     }
@@ -159,10 +204,27 @@ export function generateRouteSteps(startId = 'main-reception', endId, language =
     steps.push(`Start at ${startLabel} on the ${startFloor.name}.`);
   }
 
-  // Same-floor navigation: one concise straight-corridor instruction + arrival
-  if (startNode.floor === endNode.floor) {
-    const passesMainReception = path.slice(1, -1).includes('main-reception');
-    if (passesMainReception) {
+  // Same-floor navigation
+  if (mode === 'same-floor') {
+    if (
+      endId === 'emergency' &&
+      landmarks.passesMainReception &&
+      arrival.corridorTag === 'red-marked-emergency'
+    ) {
+      if (language === 'te') {
+        steps.push('మెయిన్ రిసెప్షన్ దాటి కుడివైపున ఉన్న ఎరుపు రంగు ఎమర్జెన్సీ కారిడార్‌లోకి తిరగండి.');
+        steps.push(`${endLabel} వద్దకు చేరుకుంటారు.`);
+      } else if (language === 'hi') {
+        steps.push('मुख्य रिसेप्शन से आगे बढ़ें और दाईं ओर लाल निशान वाले इमरजेंसी कॉरिडोर में मुड़ें।');
+        steps.push(`${endLabel} पर पहुंचें।`);
+      } else {
+        steps.push('Continue past Main Reception and turn right into the red-marked Emergency Corridor.');
+        steps.push(`Arrive at ${endLabel}.`);
+      }
+      return steps;
+    }
+
+    if (landmarks.passesMainReception) {
       if (language === 'te') {
         steps.push('మెయిన్ రిసెప్షన్ దాటి నేరుగా ముందుకు వెళ్లండి.');
       } else if (language === 'hi') {
@@ -178,8 +240,8 @@ export function generateRouteSteps(startId = 'main-reception', endId, language =
       steps.push(`Continue straight along the ${startFloor.corridor}.`);
     }
 
-    if (endNode.floor === 'third') {
-      const nurseStation = getGraphNodeLabel('inpatient-reception', language);
+    if (landmarks.nurseStationId) {
+      const nurseStation = getGraphNodeLabel(landmarks.nurseStationId, language);
       if (language === 'te') {
         steps.push(`${nurseStation} వద్ద సిబ్బంది సహాయంతో విజిటర్ గైడెన్స్ పొంది ${endLabel} కు వెళ్లండి.`);
       } else if (language === 'hi') {
@@ -235,8 +297,8 @@ export function generateRouteSteps(startId = 'main-reception', endId, language =
     steps.push(`Take the Central Lift or Staircase ${directionWord} to the ${endFloor.name}.`);
   }
 
-  if (endNode.floor === 'third') {
-    const nurseStation = getGraphNodeLabel('inpatient-reception', language);
+  if (landmarks.nurseStationId) {
+    const nurseStation = getGraphNodeLabel(landmarks.nurseStationId, language);
     if (language === 'te') {
       steps.push(`${nurseStation} వద్ద ఆగి ${endLabel} కోసం సిబ్బంది సహాయంతో విజిటర్ గైడెన్స్ పొందండి.`);
     } else if (language === 'hi') {
@@ -249,6 +311,44 @@ export function generateRouteSteps(startId = 'main-reception', endId, language =
     return steps;
   }
 
-  steps.push(getCorridorTurnStep(endNode.floor, endLabel, language));
+  if (endId === 'emergency' && arrival.corridorTag === 'red-marked-emergency') {
+    if (language === 'te') {
+      steps.push(`బయటకు వచ్చి కుడివైపున ఉన్న ఎరుపు రంగు ఎమర్జెన్సీ కారిడార్‌లో ${endLabel} వద్దకు వెళ్లండి.`);
+    } else if (language === 'hi') {
+      steps.push(`बाहर निकलकर दाईं ओर लाल निशान वाले इमरजेंसी कॉरिडोर में ${endLabel} पर पहुंचें।`);
+    } else {
+      steps.push(`Exit and turn right into the red-marked Emergency Corridor to ${endLabel}.`);
+    }
+    return steps;
+  }
+
+  steps.push(getCorridorTurnStep(endFloorId, endLabel, language));
   return steps;
+}
+
+/**
+ * Calculate both structured route metadata (routePlan) and localized written steps
+ * from a single BFS pass.
+ */
+export function calculateRoute(startId = 'main-reception', endId, language = 'en') {
+  if (!endId || endId === 'operation-theatre') {
+    return { routePlan: null, steps: [] };
+  }
+
+  const path = findShortestPath(startId, endId);
+  if (!path) {
+    return { routePlan: null, steps: [] };
+  }
+
+  const routePlan = buildRoutePlanFromPath(startId, endId, path);
+  const steps = buildStepsFromPlan(routePlan, language);
+  return { routePlan, steps };
+}
+
+/**
+ * Generate concise, landmark-focused, localized step-by-step directions
+ * from any valid starting node to any valid non-restricted destination using BFS.
+ */
+export function generateRouteSteps(startId = 'main-reception', endId, language = 'en') {
+  return calculateRoute(startId, endId, language).steps;
 }
