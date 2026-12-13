@@ -1,5 +1,7 @@
 import io
 import tempfile
+import threading
+import time
 import unittest
 import wave
 from pathlib import Path
@@ -122,6 +124,51 @@ class PiperServiceTests(unittest.TestCase):
                 self.assertEqual(ctx.exception.status_code, 400)
             finally:
                 tts_app.engine = original_engine
+
+    def test_serializes_concurrent_synthesis_without_deadlock(self):
+        class ConcurrencyCheckingVoice:
+            config = FakeConfig()
+
+            def __init__(self):
+                self.active = 0
+                self.max_concurrent = 0
+                self.calls = 0
+
+            def synthesize_wav(self, _text, wav_file):
+                self.active += 1
+                self.max_concurrent = max(self.max_concurrent, self.active)
+                self.calls += 1
+                time.sleep(0.02)
+                wav_file.writeframes(b"\x00\x00" * 512)
+                self.active -= 1
+
+        voice = ConcurrencyCheckingVoice()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            engine = PiperTeluguEngine(
+                model_dir=tmpdir,
+                downloader=lambda _u, d: d.write_bytes(b"x"),
+                voice_loader=lambda _m, _c: voice,
+            )
+
+            results = []
+            errors = []
+
+            def worker(idx):
+                try:
+                    results.append(engine.synthesize_wav(f"ఫార్మసీ {idx}"))
+                except Exception as exc:
+                    errors.append(exc)
+
+            threads = [threading.Thread(target=worker, args=(i,)) for i in range(4)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=5)
+
+            self.assertEqual(errors, [])
+            self.assertEqual(len(results), 4)
+            self.assertEqual(voice.calls, 4)
+            self.assertEqual(voice.max_concurrent, 1)
 
 
 if __name__ == "__main__":

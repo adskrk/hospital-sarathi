@@ -92,28 +92,31 @@ class PiperTeluguEngine:
         if not (self.config_path.exists() and self.config_path.stat().st_size > 0):
             self._downloader(self.config_url, self.config_path)
 
+    def _load_voice_unlocked(self):
+        if self._voice is not None:
+            return self._voice
+
+        self.ensure_model_files()
+
+        if self._voice_loader is not None:
+            self._voice = self._voice_loader(
+                str(self.model_path), str(self.config_path)
+            )
+        else:
+            from piper import PiperVoice
+
+            self._voice = PiperVoice.load(
+                str(self.model_path),
+                config_path=str(self.config_path),
+                use_cuda=False,
+            )
+
+        self.last_error = None
+        return self._voice
+
     def load_voice(self):
         with self._lock:
-            if self._voice is not None:
-                return self._voice
-
-            self.ensure_model_files()
-
-            if self._voice_loader is not None:
-                self._voice = self._voice_loader(
-                    str(self.model_path), str(self.config_path)
-                )
-            else:
-                from piper import PiperVoice
-
-                self._voice = PiperVoice.load(
-                    str(self.model_path),
-                    config_path=str(self.config_path),
-                    use_cuda=False,
-                )
-
-            self.last_error = None
-            return self._voice
+            return self._load_voice_unlocked()
 
     def validate_text(self, text: str) -> str:
         if not isinstance(text, str):
@@ -129,16 +132,18 @@ class PiperTeluguEngine:
 
     def synthesize_wav(self, text: str) -> bytes:
         cleaned = self.validate_text(text)
-        voice = self.load_voice()
 
-        try:
-            buf = io.BytesIO()
-            with wave.open(buf, "wb") as wav_file:
-                sample_rate = getattr(getattr(voice, "config", None), "sample_rate", 22050)
-                wav_file.setframerate(sample_rate)
-                wav_file.setsampwidth(2)
-                wav_file.setnchannels(1)
-                voice.synthesize_wav(cleaned, wav_file)
-            return buf.getvalue()
-        except Exception as exc:
-            raise SynthesisError(f"Piper synthesis failed: {exc}") from exc
+        with self._lock:
+            voice = self._load_voice_unlocked()
+
+            try:
+                buf = io.BytesIO()
+                with wave.open(buf, "wb") as wav_file:
+                    sample_rate = getattr(getattr(voice, "config", None), "sample_rate", 22050)
+                    wav_file.setframerate(sample_rate)
+                    wav_file.setsampwidth(2)
+                    wav_file.setnchannels(1)
+                    voice.synthesize_wav(cleaned, wav_file)
+                return buf.getvalue()
+            except Exception as exc:
+                raise SynthesisError(f"Piper synthesis failed: {exc}") from exc

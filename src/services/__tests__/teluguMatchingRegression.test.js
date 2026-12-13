@@ -130,6 +130,16 @@ describe('Preserved Existing Functionality & Safety Policies', () => {
     expect(icu.status).toBe('staff_assisted');
     expect(icu.requiresStaffAssistance).toBe(true);
 
+    const icuSpaced = resolveNavigation('ఐ సీ యు కి ఎలా వెళ్ళాలి?', { language: 'te' });
+    expect(icuSpaced.status).toBe('staff_assisted');
+    expect(icuSpaced.destination.id).toBe('icu');
+    expect(icuSpaced.requiresStaffAssistance).toBe(true);
+
+    const icuHiShort = resolveNavigation('आइसीयू को रास्ता क्या है?', { language: 'hi' });
+    expect(icuHiShort.status).toBe('staff_assisted');
+    expect(icuHiShort.destination.id).toBe('icu');
+    expect(icuHiShort.requiresStaffAssistance).toBe(true);
+
     const ot = resolveNavigation('ఆపరేషన్ థియేటర్ ఎక్కడ ఉంది', { language: 'te' });
     expect(ot.status).toBe('restricted');
     expect(ot.steps).toEqual([]);

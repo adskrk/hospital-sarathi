@@ -1,7 +1,7 @@
 import directory from '../data/hospitalDirectory.json' with { type: 'json' };
 import uiStrings from '../data/uiStrings.json' with { type: 'json' };
 import {
-  generateRouteSteps,
+  calculateRoute,
   getFloorInfo,
   getGraphNodeLabel
 } from './hospitalGraph.js';
@@ -90,7 +90,7 @@ export function normalizeText(input) {
     .normalize('NFKC')
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
     .toLowerCase()
-    .replace(/[.,!?;:'"()[\]{}—–\-_/\\]+/g, ' ')
+    .replace(/[.,!?;:'"“”‘’()[\]{}—–\-_/\\\u0964\u0965]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -123,6 +123,42 @@ function resolveLanguage(language) {
   return SUPPORTED_LANGUAGES.has(language) ? language : 'en';
 }
 
+function getMainReceptionDestination(language) {
+  const floor = getFloorInfo('ground', language);
+  return {
+    id: 'main-reception',
+    name: getGraphNodeLabel('main-reception', language),
+    nameEn: 'Main Reception',
+    floor: 'ground',
+    floorName: floor.name,
+    corridor: floor.corridor,
+    roomOrCounter:
+      language === 'te' ? 'మెయిన్ లాబీ' : language === 'hi' ? 'मुख्य लॉबी' : 'Main Lobby',
+    policy: 'public'
+  };
+}
+
+function buildMainReceptionResponse(language, startingLocationId = 'main-reception') {
+  const effectiveStartId = normalizeStartingLocationId(startingLocationId);
+  const startingLocation = formatStartingLocation(effectiveStartId, language);
+  const destination = getMainReceptionDestination(language);
+  const { routePlan, steps } = calculateRoute(effectiveStartId, 'main-reception', language);
+  return {
+    status: 'found',
+    language,
+    isUrgentEmergency: false,
+    requiresStaffAssistance: false,
+    policy: 'public',
+    startingLocation,
+    destination,
+    routePlan,
+    steps,
+    notice: null,
+    message: null,
+    options: []
+  };
+}
+
 function formatDestination(dest, language) {
   if (!dest) return null;
   const floor = FLOOR_BY_ID.get(dest.floor);
@@ -138,8 +174,20 @@ function formatDestination(dest, language) {
   };
 }
 
+function normalizeStartingLocationId(startId) {
+  if (!startId || typeof startId !== 'string' || startId === 'main-reception') {
+    return 'main-reception';
+  }
+  const dest = DESTINATION_BY_ID.get(startId);
+  if (!dest || dest.policy === 'restricted') {
+    return 'main-reception';
+  }
+  return startId;
+}
+
 function formatStartingLocation(startId, language) {
-  if (startId === 'main-reception') {
+  const validStartId = normalizeStartingLocationId(startId);
+  if (validStartId === 'main-reception') {
     const floor = getFloorInfo('ground', language);
     return {
       id: 'main-reception',
@@ -149,22 +197,13 @@ function formatStartingLocation(startId, language) {
     };
   }
 
-  const dest = DESTINATION_BY_ID.get(startId);
-  if (dest) {
-    const floor = getFloorInfo(dest.floor, language);
-    return {
-      id: dest.id,
-      name: dest.name[language] || dest.name.en,
-      floor: dest.floor,
-      floorName: floor.name
-    };
-  }
-
+  const dest = DESTINATION_BY_ID.get(validStartId);
+  const floor = getFloorInfo(dest.floor, language);
   return {
-    id: 'main-reception',
-    name: getGraphNodeLabel('main-reception', language),
-    floor: 'ground',
-    floorName: getFloorInfo('ground', language).name
+    id: dest.id,
+    name: dest.name[language] || dest.name.en,
+    floor: dest.floor,
+    floorName: floor.name
   };
 }
 
@@ -288,9 +327,9 @@ export function parseFromToQuery(normalizedQuery) {
     };
   }
 
-  // 4. Telugu / Tenglish: "<X> nunchi <Y>" / "<X> nundi <Y>" / "<X> నుండి <Y>"
+  // 4. Telugu / Tenglish: "<X> nunchi <Y>" / "<X> nundi <Y>" / "<X> నుండి <Y>" / "<X> నుంచి <Y>"
   const teluguFromMatch = normalizedQuery.match(
-    /^(.+?)\s+(?:nunchi|nundi|నుండి)\s+(.+)$/
+    /^(.+?)\s+(?:nunchi|nundi|నుండి|నుంచి)\s+(.+)$/
   );
   if (teluguFromMatch) {
     return {
@@ -326,14 +365,36 @@ export function parseFromToQuery(normalizedQuery) {
   if (hindiSeMatch) {
     return {
       startFragment: hindiSeMatch[1].trim(),
-      endFragment: hindiSeMatch[2].trim()
+      endFragment: hindiSeMatch[2].trim(),
+      requireResolvedStart: false
+    };
+  }
+
+  // 8. Bare "<Origin> to <Destination>" (accepted only when BOTH origin and destination resolve)
+  const bareToMatch = normalizedQuery.match(/^(.+?)\s+to\s+(.+)$/);
+  if (bareToMatch) {
+    return {
+      startFragment: bareToMatch[1].trim(),
+      endFragment: bareToMatch[2].trim(),
+      requireResolvedStart: true
+    };
+  }
+
+  // 9. Bare "<Origin> in <Destination>" (e.g., "Scan centre in Pharmacy" from speech-to-text)
+  const bareInMatch = normalizedQuery.match(/^(.+?)\s+in\s+(.+)$/);
+  if (bareInMatch) {
+    return {
+      startFragment: bareInMatch[1].trim(),
+      endFragment: bareInMatch[2].trim(),
+      requireResolvedStart: true,
+      ignoreSameLocation: true
     };
   }
 
   return null;
 }
 
-function resolveLocationFragment(fragment) {
+export function resolveLocationFragment(fragment) {
   const norm = normalizeText(fragment);
   if (!norm) return { status: 'empty' };
 
@@ -372,8 +433,7 @@ function buildDestinationResponse(
 ) {
   const strings = uiStrings.strings[language];
   const formatted = formatDestination(dest, language);
-  const effectiveStartId =
-    startingLocationId === 'operation-theatre' ? 'main-reception' : startingLocationId;
+  const effectiveStartId = normalizeStartingLocationId(startingLocationId);
   const startingLocation = formatStartingLocation(effectiveStartId, language);
 
   if (dest.policy === 'restricted') {
@@ -385,6 +445,7 @@ function buildDestinationResponse(
       policy: dest.policy,
       startingLocation,
       destination: formatted,
+      routePlan: null,
       steps: [],
       notice: strings.restrictedNotice,
       message: strings.restrictedNotice,
@@ -392,7 +453,7 @@ function buildDestinationResponse(
     };
   }
 
-  const steps = generateRouteSteps(effectiveStartId, dest.id, language);
+  const { routePlan, steps } = calculateRoute(effectiveStartId, dest.id, language);
 
   if (dest.policy === 'staff-assisted') {
     return {
@@ -403,6 +464,7 @@ function buildDestinationResponse(
       policy: dest.policy,
       startingLocation,
       destination: formatted,
+      routePlan,
       steps,
       notice: strings.staffAssistedNotice,
       message: strings.staffAssistedNotice,
@@ -419,6 +481,7 @@ function buildDestinationResponse(
       policy: dest.policy,
       startingLocation,
       destination: formatted,
+      routePlan,
       steps,
       notice: strings.emergencyFastPathBanner,
       message: strings.emergencyFastPathBanner,
@@ -434,6 +497,7 @@ function buildDestinationResponse(
     policy: dest.policy,
     startingLocation,
     destination: formatted,
+    routePlan,
     steps,
     notice: null,
     message: null,
@@ -450,7 +514,7 @@ function buildDestinationResponse(
  */
 export function resolveNavigation(query, options = {}) {
   const language = resolveLanguage(options.language);
-  const defaultStartId = options.startingLocationId || 'main-reception';
+  const defaultStartId = normalizeStartingLocationId(options.startingLocationId);
   const strings = uiStrings.strings[language];
   const normalizedQuery = normalizeText(query);
 
@@ -485,40 +549,51 @@ export function resolveNavigation(query, options = {}) {
 
   const fromTo = parseFromToQuery(normalizedQuery);
   if (fromTo) {
-    const startResolution = resolveLocationFragment(fromTo.startFragment);
+    const endResolution = resolveLocationFragment(fromTo.endFragment);
+    const hasValidEnd =
+      endResolution.status === 'matched' || endResolution.status === 'ambiguous';
 
-    if (startResolution.status === 'ambiguous') {
-      const prompt =
-        language === 'te'
-          ? 'మీ ప్రస్తుత స్థానం స్పష్టంగా లేదు. దయచేసి మీరు ఎక్కడ ఉన్నారో ఎంచుకోండి:'
-          : language === 'hi'
-            ? 'आपका प्रारंभिक स्थान स्पष्ट नहीं है। कृपया चुनें कि आप अभी कहाँ हैं:'
-            : 'Your starting location is ambiguous. Please clarify where you are starting from:';
+    if (hasValidEnd) {
+      const startResolution = resolveLocationFragment(fromTo.startFragment);
 
-      return {
-        status: 'clarification_needed',
-        clarificationTarget: 'start',
-        language,
-        isUrgentEmergency: false,
-        requiresStaffAssistance: false,
-        policy: null,
-        startingLocation: formatStartingLocation(defaultStartId, language),
-        destination: null,
-        steps: [],
-        notice: null,
-        message: prompt,
-        options: startResolution.candidates.map((d) => formatDestination(d, language))
-      };
-    }
+      if (startResolution.status === 'ambiguous') {
+        const prompt =
+          language === 'te'
+            ? 'మీ ప్రస్తుత స్థానం స్పష్టంగా లేదు. దయచేసి మీరు ఎక్కడ ఉన్నారో ఎంచుకోండి:'
+            : language === 'hi'
+              ? 'आपका प्रारंभिक स्थान स्पष्ट नहीं है। कृपया चुनें कि आप अभी कहाँ हैं:'
+              : 'Your starting location is ambiguous. Please clarify where you are starting from:';
 
-    if (startResolution.status === 'matched') {
-      activeStartId = startResolution.id;
-      destinationQuery = fromTo.endFragment;
-    } else if (startResolution.status === 'unknown') {
-      // Only treat as unknown start if the end fragment actually matches a destination;
-      // otherwise fall through to normal destination matching on the full query.
-      const endCheck = resolveLocationFragment(fromTo.endFragment);
-      if (endCheck.status === 'matched') {
+        return {
+          status: 'clarification_needed',
+          clarificationTarget: 'start',
+          language,
+          isUrgentEmergency: false,
+          requiresStaffAssistance: false,
+          policy: null,
+          startingLocation: formatStartingLocation(defaultStartId, language),
+          destination: null,
+          steps: [],
+          notice: null,
+          message: prompt,
+          options: startResolution.candidates.map((d) => formatDestination(d, language))
+        };
+      }
+
+      if (startResolution.status === 'matched') {
+        const isSameLocationQualifier =
+          fromTo.ignoreSameLocation &&
+          endResolution.status === 'matched' &&
+          startResolution.id === endResolution.id;
+        if (!isSameLocationQualifier) {
+          activeStartId = startResolution.id;
+          destinationQuery = fromTo.endFragment;
+        }
+      } else if (
+        startResolution.status === 'unknown' &&
+        !fromTo.requireResolvedStart &&
+        endResolution.status === 'matched'
+      ) {
         const unknownStartMsg =
           language === 'te'
             ? 'మీరు చెప్పిన ప్రారంభ స్థానం డైరెక్టరీలో లేదు. దయచేసి మెయిన్ రిసెప్షన్ లేదా జనరల్ ఎంక్వైరీ కౌంటర్ 3 వద్ద సంప్రదించండి.'
@@ -600,7 +675,12 @@ export function resolveNavigation(query, options = {}) {
     };
   }
 
-  // 5. Unknown destination — never invent directions
+  // 5. Main Reception as a destination (e.g., "Reception", "రిసెప్షన్", "Where is Reception?")
+  if (MAIN_RECEPTION_ALIASES.some((alias) => matchesPhrase(destinationQuery, normalizeText(alias)))) {
+    return buildMainReceptionResponse(language, activeStartId);
+  }
+
+  // 6. Unknown destination — never invent directions
   return {
     status: 'unknown',
     language,
@@ -622,6 +702,9 @@ export function resolveNavigation(query, options = {}) {
  */
 export function getDestinationById(id, language = 'en', startingLocationId = 'main-reception') {
   const lang = resolveLanguage(language);
+  if (id === 'main-reception') {
+    return buildMainReceptionResponse(lang, startingLocationId);
+  }
   const dest = DESTINATION_BY_ID.get(id);
   if (!dest) return null;
   return buildDestinationResponse(dest, lang, { startingLocationId });
