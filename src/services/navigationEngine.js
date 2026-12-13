@@ -1,5 +1,6 @@
 import directory from '../data/hospitalDirectory.json' with { type: 'json' };
 import uiStrings from '../data/uiStrings.json' with { type: 'json' };
+import { hasNaturalEmergencyPhrase, resolveNaturalIntent } from './intentUnderstanding.js';
 import {
   calculateRoute,
   getFloorInfo,
@@ -208,6 +209,10 @@ function formatStartingLocation(startId, language) {
 }
 
 function hasUrgentEmergencyIntent(normalizedQuery) {
+  // Natural wording for cardiac/breathing emergencies ("gunde noppi", "seene mein dard", ...)
+  if (hasNaturalEmergencyPhrase(normalizedQuery)) {
+    return true;
+  }
   for (const trigger of directory.emergencyUrgentTriggers) {
     const normTrigger = normalizeText(trigger);
     if (matchesPhrase(normalizedQuery, normTrigger)) {
@@ -651,6 +656,52 @@ export function resolveNavigation(query, options = {}) {
             : 'Please clarify which of these destinations you would like to visit.',
       options: tiedTop.map((m) => formatDestination(m.dest, language))
     };
+  }
+
+  // 3b. Natural-language intent (symptoms, body parts, services, indirect descriptions).
+  // Runs only after exact names/aliases failed, and before the generic "which doctor?" prompt,
+  // so "I broke my hand, which doctor?" reaches Orthopaedics instead of a five-way question.
+  const naturalIntent =
+    resolveNaturalIntent(destinationQuery) ||
+    (destinationQuery !== normalizedQuery ? resolveNaturalIntent(normalizedQuery) : null);
+  if (naturalIntent?.destinationId) {
+    const intentDest = DESTINATION_BY_ID.get(naturalIntent.destinationId);
+    if (intentDest && intentDest.policy !== 'restricted' && intentDest.policy !== 'emergency') {
+      return {
+        ...buildDestinationResponse(intentDest, language, {
+          isUrgentEmergency: false,
+          startingLocationId: activeStartId
+        }),
+        matchedBy: 'intent',
+        intentCues: naturalIntent.reason
+      };
+    }
+  } else if (naturalIntent?.candidates?.length > 1) {
+    const candidates = naturalIntent.candidates
+      .map((id) => DESTINATION_BY_ID.get(id))
+      .filter((dest) => dest && dest.policy !== 'restricted' && dest.policy !== 'emergency');
+    if (candidates.length > 1) {
+      return {
+        status: 'clarification_needed',
+        clarificationTarget: 'destination',
+        matchedBy: 'intent',
+        language,
+        isUrgentEmergency: false,
+        requiresStaffAssistance: false,
+        policy: null,
+        startingLocation: formatStartingLocation(activeStartId, language),
+        destination: null,
+        steps: [],
+        notice: null,
+        message:
+          language === 'te'
+            ? 'మీరు చెప్పిన దానికి ఈ విభాగాలు సరిపోవచ్చు. దయచేసి ఒకదాన్ని ఎంచుకోండి.'
+            : language === 'hi'
+              ? 'आपकी बात के लिए ये विभाग उपयुक्त हो सकते हैं। कृपया एक चुनें।'
+              : 'Based on what you said, one of these may help. Please choose one.',
+        options: candidates.map((dest) => formatDestination(dest, language))
+      };
+    }
   }
 
   // 4. Ambiguous generic queries (e.g., "scan centre", "ward", "doctor")

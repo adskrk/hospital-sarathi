@@ -319,6 +319,7 @@ export async function processNavigationQuery(
     language = 'en',
     startingLocationId = 'main-reception',
     source = 'text',
+    onSpokenText,
     onSpeechStart,
     onSpeechEnd,
     onSpeechError
@@ -330,6 +331,8 @@ export async function processNavigationQuery(
 
   let speechOutcome = { spoken: false, reason: 'empty-text' };
   if (spokenText) {
+    // Lets the caller know what will be spoken BEFORE audio starts (echo detection).
+    onSpokenText?.(spokenText);
     speechOutcome = await speakResponse(
       {
         text: spokenText,
@@ -362,6 +365,7 @@ export async function processClarificationSelection(
     destinationId,
     language = 'en',
     startingLocationId = 'main-reception',
+    onSpokenText,
     onSpeechStart,
     onSpeechEnd,
     onSpeechError
@@ -374,6 +378,8 @@ export async function processClarificationSelection(
   const spokenText = buildSpokenText(result);
   let speechOutcome = { spoken: false, reason: 'empty-text' };
   if (spokenText) {
+    // Lets the caller know what will be spoken BEFORE audio starts (echo detection).
+    onSpokenText?.(spokenText);
     speechOutcome = await speakResponse(
       {
         text: spokenText,

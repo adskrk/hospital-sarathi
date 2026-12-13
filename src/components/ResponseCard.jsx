@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ChevronRight,
   HelpCircle,
   MapPin,
   ShieldAlert,
@@ -162,8 +163,11 @@ export default function ResponseCard({
                 className="option-chip"
                 onClick={() => onSelectClarification(opt)}
               >
-                <span className="option-name">{opt.name}</span>
-                <span className="option-floor">{opt.floorName}</span>
+                <span className="option-text">
+                  <span className="option-name">{opt.name}</span>
+                  <span className="option-floor">{opt.floorName}</span>
+                </span>
+                <ChevronRight size={22} className="option-chevron" aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -173,8 +177,8 @@ export default function ResponseCard({
       <IndoorMap navResult={navResult} language={language} />
 
       {status !== 'restricted' && Array.isArray(steps) && steps.length > 0 ? (
-        <div className="steps-block">
-          <h3 className="steps-heading">{directionsHeading}</h3>
+        <details className="steps-block" open>
+          <summary className="steps-heading">{directionsHeading}</summary>
           <ol className="steps-list">
             {steps.map((step, idx) => (
               <li key={idx} className="step-item">
@@ -182,7 +186,7 @@ export default function ResponseCard({
               </li>
             ))}
           </ol>
-        </div>
+        </details>
       ) : null}
 
       {status === 'unknown' && fallbackDestination ? (

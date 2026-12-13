@@ -18,6 +18,12 @@ import {
   mapRecognitionError
 } from '../services/speechRecognition.js';
 import {
+  allTokensInActive,
+  isFuzzyEcho,
+  stripEchoPrefix,
+  tokenizeNormalized
+} from '../services/voiceEcho.js';
+import {
   getVoiceDiagnostics,
   isSpeechSynthesisSupported,
   speakResponse,
@@ -429,7 +435,72 @@ export function isEchoOfActiveSpeech(transcript, activeSpokenText) {
   ) {
     return false;
   }
-  return normActive.includes(normTranscript);
+  return normActive.includes(normTranscript) || isFuzzyEcho(transcript, activeSpokenText);
+}
+
+function isInterruptionCommand(phrase) {
+  return isStopSpeakingCommand(phrase) || isCancelCommand(phrase) || isRepeatCommand(phrase);
+}
+
+/**
+ * Find a stop/cancel/repeat command inside a (possibly echo-contaminated) transcript.
+ * - Whole transcript equal to a command: unchanged legacy behaviour (all languages).
+ * - Otherwise, only when the assistant's speech was audible in this session (echoText given):
+ *   the remainder after a leading echo of that speech, or a short trailing phrase that is not
+ *   itself part of what the assistant said.
+ * Returns the normalized command phrase, or null.
+ */
+export function findBargeInCommand(text, echoText = '') {
+  if (!text) return null;
+  if (isInterruptionCommand(text)) return normalizeText(text);
+  if (!echoText) return null;
+
+  const rest = stripEchoPrefix(text, echoText);
+  if (rest && rest !== text && isInterruptionCommand(rest)) return normalizeText(rest);
+
+  const tokens = tokenizeNormalized(text);
+  const echoNorm = normalizeText(echoText);
+  for (let k = Math.min(4, tokens.length - 1); k >= 1; k -= 1) {
+    const phrase = tokens.slice(-k).join(' ');
+    if (isInterruptionCommand(phrase) && !echoNorm.includes(phrase)) {
+      return phrase;
+    }
+  }
+  return null;
+}
+
+const MAX_CLARIFICATION_LISTEN_ATTEMPTS = 5;
+
+/**
+ * Used for microphone sessions opened WHILE the assistant is still speaking its final answer
+ * (a barge-in window). Background conversation must not become an "unknown location" query, so
+ * such a session only accepts interruption/help commands, start-location statements, or a query
+ * the navigation engine can actually resolve.
+ */
+export function isActionableVoiceQuery(query, language = 'en', startingLocationId = 'main-reception') {
+  if (!query || !query.trim()) return false;
+  if (isInterruptionCommand(query) || isHelpCommand(query) || isBareChangeDestinationCommand(query)) {
+    return true;
+  }
+  if (extractStartOnlyFragment(query)) return true;
+  const probe = resolveNavigation(query, { language, startingLocationId });
+  return probe.status !== 'unknown' && probe.status !== 'empty';
+}
+const MAX_CLARIFICATION_REPROMPTS = 2;
+const LISTEN_DURING_SPEECH_NO_SPEECH_MS = 20000;
+
+function getClarificationRepromptMessage(language, options) {
+  const names = (options || [])
+    .slice(0, 4)
+    .map((o) => o.name)
+    .join(', ');
+  if (language === 'te') {
+    return `క్షమించండి, అర్థం కాలేదు. దయచేసి ఎంపికలలో ఒకటి చెప్పండి: ${names}`;
+  }
+  if (language === 'hi') {
+    return `क्षमा करें, समझ नहीं आया। कृपया विकल्पों में से एक बोलें: ${names}`;
+  }
+  return `Sorry, I didn't catch that. Please say one of the options: ${names}`;
 }
 
 function getChangeDestinationPrompt(language) {
@@ -492,6 +563,20 @@ export function matchClarificationOption(query, options) {
         bestScore = Math.max(bestScore, 200 + normCand.length);
       } else if (normQuery.length >= 2 && hasWholeToken(normCand, normQuery)) {
         bestScore = Math.max(bestScore, 100 + normQuery.length);
+      } else {
+        // Spacing-only differences from speech recognition (e.g. "ఎక్స్ రే" vs "ఎక్స్రే").
+        // Equality is safe; containment is limited to short answers and long-enough names.
+        const compactQuery = normQuery.replace(/ /g, '');
+        const compactCand = normCand.replace(/ /g, '');
+        if (compactQuery === compactCand) {
+          bestScore = Math.max(bestScore, 900 + compactCand.length);
+        } else if (
+          compactCand.length >= 4 &&
+          normQuery.split(' ').length <= 4 &&
+          compactQuery.includes(compactCand)
+        ) {
+          bestScore = Math.max(bestScore, 150 + compactCand.length);
+        }
       }
     }
 
@@ -537,6 +622,17 @@ export function useVoiceAssistant(initialLanguage = 'en') {
   const clarificationAutoResumeCountRef = useRef(0);
   const startListeningRef = useRef(null);
   const activeSpokenTextRef = useRef('');
+  // Survives stopAudio(): the last text sent to TTS, used to recognise its echo in the mic.
+  const recentSpokenTextRef = useRef('');
+  const clarificationRepromptCountRef = useRef(0);
+  // Task-based microphone lifecycle: true only from an explicit mic tap until the navigation
+  // task is finished. Nothing may open the microphone while this is false.
+  const voiceTaskActiveRef = useRef(false);
+  // The assistant asked a question that is not a clarification result
+  // ("where would you like to go instead?"): the task still needs a spoken answer.
+  const awaitingVoiceAnswerRef = useRef(false);
+  // True while the current mic session has picked up non-echo user speech.
+  const userSpeechHeardRef = useRef(false);
 
   const speechSupported = isSpeechRecognitionSupported();
   const ttsSupported = isSpeechSynthesisSupported();
@@ -584,6 +680,12 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     };
   }, []);
 
+  const markSpokenText = useCallback((text) => {
+    const norm = normalizeText(text || '');
+    activeSpokenTextRef.current = norm;
+    recentSpokenTextRef.current = norm;
+  }, []);
+
   const stopAudio = useCallback(() => {
     pendingResumeListeningRef.current = false;
     activeSpokenTextRef.current = '';
@@ -591,6 +693,44 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     isSpeakingRef.current = false;
     setIsSpeaking(false);
   }, []);
+
+  const isVoiceAnswerPending = () =>
+    navResultRef.current?.status === 'clarification_needed' || awaitingVoiceAnswerRef.current;
+
+  // Ends the explicit-tap voice task: mic OFF, no automatic restarts until the next tap.
+  const endVoiceTask = useCallback(() => {
+    voiceTaskActiveRef.current = false;
+    awaitingVoiceAnswerRef.current = false;
+    pendingResumeListeningRef.current = false;
+    clarificationAutoResumeCountRef.current = 0;
+    clarificationRepromptCountRef.current = 0;
+    userSpeechHeardRef.current = false;
+    if (recognizerRef.current) {
+      try {
+        recognizerRef.current.abort();
+      } catch {
+        // Ignore abort errors
+      }
+      // Detach: any late callback from this session is now ignored (isCurrent() is false).
+      recognizerRef.current = null;
+    }
+    isListeningRef.current = false;
+    setIsListening(false);
+    setInterimTranscript('');
+  }, []);
+
+  // Closes the mic once the answer has been delivered and nothing is left to say or ask.
+  const finishVoiceTaskIfDone = useCallback(
+    (seq) => {
+      if (!voiceTaskActiveRef.current) return;
+      if (seq !== undefined && seq !== querySeqRef.current) return;
+      if (isSpeakingRef.current) return;
+      if (isVoiceAnswerPending()) return;
+      if (userSpeechHeardRef.current) return;
+      endVoiceTask();
+    },
+    [endVoiceTask]
+  );
 
   const stopListening = useCallback(() => {
     pendingResumeListeningRef.current = false;
@@ -616,58 +756,78 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     }
   }, []);
 
-  const triggerAutoResumeIfEligible = useCallback((seq, isClarification) => {
-    if (
-      pendingResumeListeningRef.current &&
-      seq === querySeqRef.current &&
-      (!isClarification || navResultRef.current?.status === 'clarification_needed')
-    ) {
-      pendingResumeListeningRef.current = false;
-      if (!isListeningRef.current) {
-        startListeningRef.current?.();
-      }
-    }
-  }, []);
-
-  const scheduleAutoResume = useCallback(
-    (source, speechOutcome, speechCompleted, seq, isClarification) => {
-      if (source !== 'voice' || !speechSupported) {
+  const triggerAutoResumeIfEligible = useCallback(
+    (seq) => {
+      if (seq !== querySeqRef.current) return;
+      if (voiceTaskActiveRef.current && isVoiceAnswerPending()) {
+        // Still waiting for the user's spoken answer: re-open the mic if it was blocked during TTS.
+        if (pendingResumeListeningRef.current) {
+          pendingResumeListeningRef.current = false;
+          if (!isListeningRef.current) {
+            startListeningRef.current?.();
+          }
+        }
         return;
       }
-      if (isClarification) {
-        if (clarificationAutoResumeCountRef.current >= 1) {
+      // Answer fully delivered and TTS finished: turn the microphone OFF.
+      pendingResumeListeningRef.current = false;
+      finishVoiceTaskIfDone(seq);
+    },
+    [finishVoiceTaskIfDone]
+  );
+
+  const scheduleAutoResume = useCallback(
+    (source, speechOutcome, speechCompleted, seq) => {
+      if (source !== 'voice' || !speechSupported || !voiceTaskActiveRef.current) {
+        return;
+      }
+
+      if (isVoiceAnswerPending()) {
+        // Clarification / follow-up question: stay available, within a bounded number of attempts.
+        if (clarificationAutoResumeCountRef.current >= MAX_CLARIFICATION_LISTEN_ATTEMPTS) {
+          endVoiceTask();
           return;
         }
         clarificationAutoResumeCountRef.current += 1;
-      } else {
-        clarificationAutoResumeCountRef.current = 0;
+        if (speechOutcome?.spoken && !speechCompleted) {
+          // Barge-in: keep/start recognition during TTS without cancelling audio;
+          // if the browser rejects simultaneous recognition, onError sets pendingResumeListeningRef.
+          if (!isListeningRef.current) {
+            startListeningRef.current?.({ preserveAudio: true });
+          }
+          pendingResumeListeningRef.current = true;
+        } else if (!isListeningRef.current) {
+          startListeningRef.current?.();
+        }
+        return;
       }
 
+      // Final answer: the mic may stay open only while the answer is still being spoken
+      // (so the user can interrupt); it is closed as soon as playback has finished.
+      clarificationAutoResumeCountRef.current = 0;
+      pendingResumeListeningRef.current = false;
       if (speechOutcome?.spoken && !speechCompleted) {
-        // Barge-in: keep/start recognition during TTS without cancelling audio;
-        // if browser rejects simultaneous recognition, onError sets pendingResumeListeningRef.
         if (!isListeningRef.current) {
           startListeningRef.current?.({ preserveAudio: true });
         }
-        pendingResumeListeningRef.current = true;
-      } else if (!isListeningRef.current) {
-        startListeningRef.current?.();
+      } else {
+        finishVoiceTaskIfDone(seq);
       }
     },
-    [speechSupported]
+    [speechSupported, endVoiceTask, finishVoiceTaskIfDone]
   );
 
   const speakNotice = useCallback(
     async (text, { source = 'text', seq, autoResume = false } = {}) => {
       let speechCompleted = false;
-      activeSpokenTextRef.current = normalizeText(text);
+      markSpokenText(text);
       const outcome = await speakResponse({
         text,
         language: languageRef.current,
         onStart: () => {
           isSpeakingRef.current = true;
           setIsSpeaking(true);
-          if (autoResume && speechSupported && !isListeningRef.current) {
+          if (autoResume && speechSupported && voiceTaskActiveRef.current && !isListeningRef.current) {
             startListeningRef.current?.({ preserveAudio: true });
           }
         },
@@ -677,7 +837,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           isSpeakingRef.current = false;
           setIsSpeaking(false);
           if (autoResume && seq !== undefined) {
-            triggerAutoResumeIfEligible(seq, false);
+            triggerAutoResumeIfEligible(seq);
           }
         },
         onError: () => {
@@ -686,7 +846,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           isSpeakingRef.current = false;
           setIsSpeaking(false);
           if (autoResume && seq !== undefined) {
-            triggerAutoResumeIfEligible(seq, false);
+            triggerAutoResumeIfEligible(seq);
           }
         }
       });
@@ -700,7 +860,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
       }
       return outcome;
     },
-    [scheduleAutoResume, triggerAutoResumeIfEligible]
+    [markSpokenText, scheduleAutoResume, triggerAutoResumeIfEligible]
   );
 
   const selectClarification = useCallback(
@@ -709,7 +869,13 @@ export function useVoiceAssistant(initialLanguage = 'en') {
       const currentNav = navResultRef.current;
       pendingResumeListeningRef.current = false;
       clarificationAutoResumeCountRef.current = 0;
+      clarificationRepromptCountRef.current = 0;
+      awaitingVoiceAnswerRef.current = false;
       const resumeSource = fromVoice ? 'voice' : 'clarification';
+      if (!fromVoice) {
+        // Tapping an option is the manual alternative to answering by voice.
+        endVoiceTask();
+      }
 
       // If clarifying starting location, update starting location and continue to preserved destination
       if (currentNav?.clarificationTarget === 'start') {
@@ -724,6 +890,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           setIsProcessing(true);
           setStatusNotice(null);
           let speechCompleted = false;
+          let resultApplied = false;
 
           try {
             const outcome = await processNavigationQuery({
@@ -731,10 +898,11 @@ export function useVoiceAssistant(initialLanguage = 'en') {
               language: currentLang,
               startingLocationId: option.id,
               source: 'clarification',
+              onSpokenText: markSpokenText,
               onSpeechStart: () => {
                 isSpeakingRef.current = true;
                 setIsSpeaking(true);
-                if (fromVoice && speechSupported && !isListeningRef.current) {
+                if (fromVoice && speechSupported && voiceTaskActiveRef.current && !isListeningRef.current) {
                   startListeningRef.current?.({ preserveAudio: true });
                 }
               },
@@ -742,13 +910,13 @@ export function useVoiceAssistant(initialLanguage = 'en') {
                 speechCompleted = true;
                 isSpeakingRef.current = false;
                 setIsSpeaking(false);
-                triggerAutoResumeIfEligible(seq, false);
+                if (resultApplied) triggerAutoResumeIfEligible(seq);
               },
               onSpeechError: () => {
                 speechCompleted = true;
                 isSpeakingRef.current = false;
                 setIsSpeaking(false);
-                triggerAutoResumeIfEligible(seq, false);
+                if (resultApplied) triggerAutoResumeIfEligible(seq);
               }
             });
 
@@ -758,6 +926,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
 
             navResultRef.current = outcome.result;
             setNavResult(outcome.result);
+            resultApplied = true;
             advanceStartingLocationFromResult(outcome.result);
             handleSpeechOutcome(outcome.speechOutcome);
             scheduleAutoResume(
@@ -786,6 +955,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
               ? `प्रारंभिक स्थान ${option.name} पर सेट किया गया है। अब पूछें कि आप कहाँ जाना चाहते हैं।`
               : `Starting location set to ${option.name}. Now ask where you would like to go.`;
         setStatusNotice({ type: 'info', message: startSetMsg });
+        awaitingVoiceAnswerRef.current = fromVoice;
         if (fromVoice) {
           await speakNotice(startSetMsg, { source: 'voice', seq, autoResume: true });
         }
@@ -798,16 +968,18 @@ export function useVoiceAssistant(initialLanguage = 'en') {
       setIsProcessing(true);
       setStatusNotice(null);
       let speechCompleted = false;
+      let resultApplied = false;
 
       try {
         const outcome = await processClarificationSelection({
           destinationId: option.id,
           language: currentLang,
           startingLocationId: startIdRef.current,
+          onSpokenText: markSpokenText,
           onSpeechStart: () => {
             isSpeakingRef.current = true;
             setIsSpeaking(true);
-            if (fromVoice && speechSupported && !isListeningRef.current) {
+            if (fromVoice && speechSupported && voiceTaskActiveRef.current && !isListeningRef.current) {
               startListeningRef.current?.({ preserveAudio: true });
             }
           },
@@ -815,13 +987,13 @@ export function useVoiceAssistant(initialLanguage = 'en') {
             speechCompleted = true;
             isSpeakingRef.current = false;
             setIsSpeaking(false);
-            triggerAutoResumeIfEligible(seq, false);
+            if (resultApplied) triggerAutoResumeIfEligible(seq);
           },
           onSpeechError: () => {
             speechCompleted = true;
             isSpeakingRef.current = false;
             setIsSpeaking(false);
-            triggerAutoResumeIfEligible(seq, false);
+            if (resultApplied) triggerAutoResumeIfEligible(seq);
           }
         });
 
@@ -832,6 +1004,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         if (outcome) {
           navResultRef.current = outcome.result;
           setNavResult(outcome.result);
+          resultApplied = true;
           advanceStartingLocationFromResult(outcome.result);
           handleSpeechOutcome(outcome.speechOutcome);
           scheduleAutoResume(resumeSource, outcome.speechOutcome, speechCompleted, seq, false);
@@ -846,6 +1019,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     [
       advanceStartingLocationFromResult,
       handleSpeechOutcome,
+      markSpokenText,
       scheduleAutoResume,
       speakNotice,
       speechSupported,
@@ -862,7 +1036,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
 
       const seq = querySeqRef.current;
       let speechCompleted = false;
-      activeSpokenTextRef.current = normalizeText(spokenText);
+      markSpokenText(spokenText);
 
       const outcome = await speakResponse({
         text: spokenText,
@@ -870,7 +1044,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         onStart: () => {
           isSpeakingRef.current = true;
           setIsSpeaking(true);
-          if (autoResume && speechSupported && !isListeningRef.current) {
+          if (autoResume && speechSupported && voiceTaskActiveRef.current && !isListeningRef.current) {
             startListeningRef.current?.({ preserveAudio: true });
           }
         },
@@ -880,7 +1054,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           isSpeakingRef.current = false;
           setIsSpeaking(false);
           if (autoResume) {
-            triggerAutoResumeIfEligible(seq, false);
+            triggerAutoResumeIfEligible(seq);
           }
         },
         onError: () => {
@@ -889,7 +1063,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           isSpeakingRef.current = false;
           setIsSpeaking(false);
           if (autoResume) {
-            triggerAutoResumeIfEligible(seq, false);
+            triggerAutoResumeIfEligible(seq);
           }
         }
       });
@@ -902,12 +1076,18 @@ export function useVoiceAssistant(initialLanguage = 'en') {
       }
       return outcome;
     },
-    [handleSpeechOutcome, scheduleAutoResume, triggerAutoResumeIfEligible]
+    [handleSpeechOutcome, markSpokenText, scheduleAutoResume, triggerAutoResumeIfEligible]
   );
 
   const runQuery = useCallback(
     async (query, source = 'text') => {
       pendingResumeListeningRef.current = false;
+      // A typed/tapped query is the text alternative: it never keeps the microphone open.
+      if (source !== 'voice') {
+        endVoiceTask();
+      }
+      // The previous follow-up question (if any) is being answered by this query.
+      awaitingVoiceAnswerRef.current = false;
 
       const activeLang = languageRef.current;
 
@@ -917,6 +1097,14 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         setIsProcessing(false);
         stopAudio();
         setInterimTranscript('');
+        if (voiceTaskActiveRef.current && isVoiceAnswerPending()) {
+          // Options are still pending: stay available for the spoken choice.
+          if (!isListeningRef.current) {
+            startListeningRef.current?.();
+          }
+        } else {
+          endVoiceTask();
+        }
         return { stoppedSpeaking: true, result: navResultRef.current };
       }
 
@@ -947,6 +1135,8 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         ++querySeqRef.current;
         pendingDestinationQueryRef.current = null;
         clarificationAutoResumeCountRef.current = 0;
+        clarificationRepromptCountRef.current = 0;
+        endVoiceTask();
         stopAudio();
         setIsProcessing(false);
         setInterimTranscript('');
@@ -1007,6 +1197,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         setIsProcessing(false);
         setInterimTranscript('');
         const promptMsg = getChangeDestinationPrompt(activeLang);
+        awaitingVoiceAnswerRef.current = source === 'voice';
         setStatusNotice({ type: 'info', message: promptMsg });
         const outcome = await speakNotice(promptMsg, {
           source,
@@ -1077,6 +1268,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
                 : `Starting location set to ${startLabel}. Where would you like to go?`;
 
           setStatusNotice({ type: 'info', message: updatedMsg });
+          awaitingVoiceAnswerRef.current = source === 'voice';
           const speechOutcome = await speakNotice(updatedMsg, {
             source,
             seq,
@@ -1086,8 +1278,40 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         }
       }
 
+      // 6c. Unmatched VOICE answer while options are pending: never destroy the options.
+      // Only a transcript that clearly names a different destination replaces them.
+      if (
+        source === 'voice' &&
+        currentNav?.status === 'clarification_needed' &&
+        Array.isArray(currentNav.options) &&
+        currentNav.options.length > 0
+      ) {
+        const probe = resolveNavigation(query, {
+          language: activeLang,
+          startingLocationId: startIdRef.current
+        });
+        const namesNewDestination =
+          Boolean(probe?.destination) &&
+          ['found', 'emergency', 'restricted', 'staff_assisted'].includes(probe.status);
+        if (!namesNewDestination) {
+          const seq = ++querySeqRef.current;
+          setIsProcessing(false);
+          setInterimTranscript('');
+          const canReprompt = clarificationRepromptCountRef.current < MAX_CLARIFICATION_REPROMPTS;
+          clarificationRepromptCountRef.current += 1;
+          const repromptMsg = getClarificationRepromptMessage(activeLang, currentNav.options);
+          setStatusNotice({ type: 'info', message: repromptMsg });
+          if (!canReprompt) {
+            return { clarificationKept: true };
+          }
+          const outcome = await speakNotice(repromptMsg, { source, seq, autoResume: true });
+          return { clarificationKept: true, speechOutcome: outcome };
+        }
+      }
+
       // 7. Process ordinary navigation queries (and destination corrections/follow-ups)
       pendingDestinationQueryRef.current = null;
+      clarificationRepromptCountRef.current = 0;
       const seq = ++querySeqRef.current;
       const currentStartId = startIdRef.current;
       setRecognizedQuery(query);
@@ -1096,6 +1320,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
       setStatusNotice(null);
 
       let speechCompleted = false;
+      let resultApplied = false;
 
       try {
         const outcome = await processNavigationQuery({
@@ -1103,12 +1328,14 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           language: activeLang,
           startingLocationId: currentStartId,
           source,
+          onSpokenText: markSpokenText,
           onSpeechStart: () => {
             isSpeakingRef.current = true;
             setIsSpeaking(true);
             if (
               source === 'voice' &&
               speechSupported &&
+              voiceTaskActiveRef.current &&
               !isListeningRef.current &&
               clarificationAutoResumeCountRef.current < 1
             ) {
@@ -1120,14 +1347,14 @@ export function useVoiceAssistant(initialLanguage = 'en') {
             activeSpokenTextRef.current = '';
             isSpeakingRef.current = false;
             setIsSpeaking(false);
-            triggerAutoResumeIfEligible(seq, navResultRef.current?.status === 'clarification_needed');
+            if (resultApplied) triggerAutoResumeIfEligible(seq);
           },
           onSpeechError: () => {
             speechCompleted = true;
             activeSpokenTextRef.current = '';
             isSpeakingRef.current = false;
             setIsSpeaking(false);
-            triggerAutoResumeIfEligible(seq, navResultRef.current?.status === 'clarification_needed');
+            if (resultApplied) triggerAutoResumeIfEligible(seq);
           }
         });
 
@@ -1147,6 +1374,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
 
         navResultRef.current = outcome.result;
         setNavResult(outcome.result);
+        resultApplied = true;
         activeSpokenTextRef.current =
           outcome.speechOutcome?.spoken && !speechCompleted
             ? normalizeText(outcome.spokenText || '')
@@ -1154,20 +1382,8 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         advanceStartingLocationFromResult(outcome.result);
         handleSpeechOutcome(outcome.speechOutcome);
 
-        const isClarification = outcome.result?.status === 'clarification_needed';
-        const shouldAutoResume =
-          isClarification || isSuccessfulNavigationResult(outcome.result);
-        if (shouldAutoResume) {
-          scheduleAutoResume(
-            source,
-            outcome.speechOutcome,
-            speechCompleted,
-            seq,
-            isClarification
-          );
-        } else {
-          clarificationAutoResumeCountRef.current = 0;
-        }
+        // Pending clarification => stay available; final answer => mic only until TTS ends.
+        scheduleAutoResume(source, outcome.speechOutcome, speechCompleted, seq);
 
         return outcome;
       } finally {
@@ -1179,6 +1395,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     [
       advanceStartingLocationFromResult,
       handleSpeechOutcome,
+      markSpokenText,
       replayAudio,
       scheduleAutoResume,
       selectClarification,
@@ -1205,57 +1422,110 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         return;
       }
 
+      userSpeechHeardRef.current = false;
       let bargeInHandled = false;
+      let resultDelivered = false;
       let recognizer = null;
+      // The assistant's speech as heard by this session's microphone (for echo removal).
+      let sessionEcho = '';
+      const captureEcho = () => {
+        if (isSpeakingRef.current && recentSpokenTextRef.current) {
+          sessionEcho = recentSpokenTextRef.current;
+        }
+      };
+      // Callbacks from a superseded/aborted recognizer must not touch current state.
+      const isCurrent = () => recognizerRef.current === recognizer;
+      const startedDuringSpeech = preserveAudio && isSpeakingRef.current;
 
       recognizer = createSpeechRecognizer({
         language: languageRef.current,
+        // The no-speech timer starts with the session; give the assistant time to finish talking.
+        ...(startedDuringSpeech ? { noSpeechTimeoutMs: LISTEN_DURING_SPEECH_NO_SPEECH_MS } : {}),
         onStart: () => {
+          if (!isCurrent()) return;
+          captureEcho();
           isListeningRef.current = true;
           setIsListening(true);
         },
         onInterim: (text) => {
+          if (!isCurrent()) return;
           setInterimTranscript(text);
-          if (bargeInHandled || !isSpeakingRef.current) {
+          if (bargeInHandled) {
             return;
           }
-          if (
-            isStopSpeakingCommand(text) ||
-            isCancelCommand(text) ||
-            isRepeatCommand(text)
-          ) {
+          if (!isSpeakingRef.current) {
+            if (text.trim()) userSpeechHeardRef.current = true;
+            return;
+          }
+          captureEcho();
+          const echoText = sessionEcho || activeSpokenTextRef.current;
+          const command = findBargeInCommand(text, echoText);
+          if (command) {
             bargeInHandled = true;
+            resultDelivered = true;
             isListeningRef.current = false;
             setIsListening(false);
             recognizer?.abort();
-            runQuery(text, 'voice');
+            runQuery(command, 'voice');
             return;
           }
-          // Non-echo user speech (e.g., Telugu/Hindi destination correction) during TTS:
-          // silence TTS immediately so it doesn't talk over the user or reset the inactivity timer.
+          // Non-echo user speech (e.g. a Telugu/Hindi destination correction) during TTS:
+          // silence TTS immediately. Fragments made only of words the assistant is saying
+          // are treated as probable echo and do not cut the assistant off.
+          const userPart = stripEchoPrefix(text, echoText);
           if (
-            text.trim().length >= 2 &&
-            !isEchoOfActiveSpeech(text, activeSpokenTextRef.current)
+            userPart.trim().length >= 2 &&
+            !isEchoOfActiveSpeech(text, activeSpokenTextRef.current) &&
+            !allTokensInActive(userPart, echoText)
           ) {
+            userSpeechHeardRef.current = true;
             stopAudio();
           }
         },
         onResult: (finalText) => {
+          if (!isCurrent()) return;
           isListeningRef.current = false;
           setIsListening(false);
-          if (bargeInHandled || !finalText || !finalText.trim()) {
+          if (bargeInHandled || resultDelivered || !finalText || !finalText.trim()) {
             return;
           }
+          resultDelivered = true;
+          captureEcho();
+          const echoText = sessionEcho || activeSpokenTextRef.current;
           if (
             isSpeakingRef.current &&
             isEchoOfActiveSpeech(finalText, activeSpokenTextRef.current)
           ) {
             return;
           }
-          setRecognizedQuery(finalText);
-          runQuery(finalText, 'voice');
+          // Remove the assistant's echo recorded before the user's own words.
+          const command = findBargeInCommand(finalText, echoText);
+          // A transcript that is ENTIRELY made of the assistant's words is ignored only while the
+          // assistant is still speaking (handled above). Once it has finished, the user may be
+          // deliberately repeating a phrase the assistant just listed (e.g. a clarification
+          // option name), so keep the legacy behaviour and process it.
+          const stripped = stripEchoPrefix(finalText, echoText);
+          const query = (command || stripped || finalText || '').trim();
+          if (!query) {
+            return;
+          }
+          userSpeechHeardRef.current = false;
+          // A mic window opened only to let the user interrupt the final answer must not turn
+          // overheard conversation into "unknown location" queries.
+          if (
+            startedDuringSpeech &&
+            !command &&
+            !isVoiceAnswerPending() &&
+            !isActionableVoiceQuery(query, languageRef.current, startIdRef.current)
+          ) {
+            finishVoiceTaskIfDone();
+            return;
+          }
+          setRecognizedQuery(query);
+          runQuery(query, 'voice');
         },
         onError: (err) => {
+          if (!isCurrent()) return;
           isListeningRef.current = false;
           setIsListening(false);
           setInterimTranscript('');
@@ -1268,14 +1538,50 @@ export function useVoiceAssistant(initialLanguage = 'en') {
             pendingResumeListeningRef.current = true;
             return;
           }
+          // Task still waiting for a spoken answer (clarification / follow-up question):
+          // stay available a bounded number of times instead of leaving the mic off after one silence.
+          if (
+            (err.type === 'no-speech' || err.type === 'timeout') &&
+            speechSupported &&
+            voiceTaskActiveRef.current &&
+            isVoiceAnswerPending() &&
+            clarificationAutoResumeCountRef.current < MAX_CLARIFICATION_LISTEN_ATTEMPTS
+          ) {
+            clarificationAutoResumeCountRef.current += 1;
+            setTimeout(() => {
+              if (
+                voiceTaskActiveRef.current &&
+                !isListeningRef.current &&
+                !isSpeakingRef.current &&
+                isVoiceAnswerPending()
+              ) {
+                startListeningRef.current?.();
+              }
+            }, 300);
+            return;
+          }
+          // Out of attempts, or a real error: report it and turn the microphone OFF.
           setStatusNotice({
             type: err.type === 'no-speech' || err.type === 'timeout' ? 'info' : 'warning',
             message: err.message
           });
+          endVoiceTask();
         },
         onEnd: () => {
+          if (!isCurrent()) return;
           isListeningRef.current = false;
           setIsListening(false);
+          // Session ended without delivering anything (manual stop with no speech, aborted, ...):
+          // do not leave the task open with the mic silently re-armable.
+          if (
+            !resultDelivered &&
+            !bargeInHandled &&
+            !isSpeakingRef.current &&
+            !isVoiceAnswerPending()
+          ) {
+            voiceTaskActiveRef.current = false;
+            userSpeechHeardRef.current = false;
+          }
         }
       });
 
@@ -1291,7 +1597,11 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     if (isListeningRef.current) {
       stopListening();
     } else {
+      // The ONLY place that arms the microphone: an explicit tap by the user.
+      voiceTaskActiveRef.current = true;
+      awaitingVoiceAnswerRef.current = false;
       clarificationAutoResumeCountRef.current = 0;
+      clarificationRepromptCountRef.current = 0;
       startListening();
     }
   }, [startListening, stopListening]);
@@ -1304,6 +1614,24 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     [runQuery, textInput]
   );
 
+  // "Mic off" button: turn the microphone OFF right now WITHOUT processing what was heard.
+  // Any pending clarification options stay on screen for a manual choice.
+  const cancelListening = useCallback(() => {
+    endVoiceTask();
+  }, [endVoiceTask]);
+
+  // "Stop Voice" button: silence the assistant; close the mic unless an answer is still expected.
+  const stopAudioAndFinish = useCallback(() => {
+    stopAudio();
+    if (voiceTaskActiveRef.current && isVoiceAnswerPending()) {
+      if (!isListeningRef.current) {
+        startListeningRef.current?.();
+      }
+    } else {
+      endVoiceTask();
+    }
+  }, [stopAudio, endVoiceTask]);
+
   const setStartingLocationId = useCallback(
     (nextStartId) => {
       pendingDestinationQueryRef.current = null;
@@ -1311,6 +1639,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
       clarificationAutoResumeCountRef.current = 0;
       querySeqRef.current += 1;
       setIsProcessing(false);
+      endVoiceTask();
       setStartingLocationIdState(nextStartId);
       startIdRef.current = nextStartId;
 
@@ -1326,7 +1655,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         }
       }
     },
-    [navResult]
+    [navResult, endVoiceTask]
   );
 
   const setLanguage = useCallback(
@@ -1338,10 +1667,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
       clarificationAutoResumeCountRef.current = 0;
       querySeqRef.current += 1;
       setIsProcessing(false);
-      recognizerRef.current?.abort();
-      isListeningRef.current = false;
-      setIsListening(false);
-      setInterimTranscript('');
+      endVoiceTask();
       stopAudio();
       setStatusNotice(null);
       setLanguageState(nextLanguage);
@@ -1367,7 +1693,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         setNavResult(updated);
       }
     },
-    [navResult, recognizedQuery, stopAudio]
+    [navResult, recognizedQuery, stopAudio, endVoiceTask]
   );
 
   return {
@@ -1390,9 +1716,10 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     voiceDiagnostics,
     toggleListening,
     stopListening,
+    cancelListening,
     submitTextQuery,
     selectClarification,
     replayAudio,
-    stopAudio
+    stopAudio: stopAudioAndFinish
   };
 }

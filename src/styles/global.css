@@ -861,3 +861,94 @@ select:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* ===== UI polish layer: readable type, 48px targets, search focal point ===== */
+body { font-size: 1.0625rem; }
+
+.lang-btn { min-height: 44px; min-width: 64px; font-size: 1rem; }
+.location-pill, .location-select { font-size: 1rem; }
+.location-select { min-height: 44px; }
+
+.voice-hero { gap: 14px; padding: 32px 22px 28px; }
+.mic-primary-label { font-size: 1.25rem; }
+.stop-listening-btn { min-height: 48px; font-size: 1rem; }
+.mic-helper-text, .status-banner { font-size: 1rem; }
+
+.search-or {
+  display: flex; align-items: center; gap: 12px; width: 100%; max-width: 560px;
+  margin: 6px 0 0; color: var(--color-text-muted); font-size: 0.95rem; font-weight: 600;
+}
+.search-or::before, .search-or::after { content: ''; flex: 1; height: 1px; background: var(--color-border); }
+
+.text-fallback-form {
+  max-width: 560px; padding: 6px 6px 6px 16px; gap: 8px; align-items: center;
+  border: 2px solid var(--color-border); border-radius: var(--radius-full);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.text-fallback-form:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px rgba(11, 99, 206, 0.16);
+}
+.text-fallback-input { font-size: 1.125rem; min-height: 48px; outline: none; }
+.text-fallback-input:focus-visible { outline: none; }
+.text-fallback-input::placeholder { color: #5b7290; }
+.text-fallback-submit { min-height: 48px; padding: 0 22px; border-radius: var(--radius-full); font-size: 1.05rem; }
+
+.try-asking-title { font-size: 0.95rem; font-weight: 700; color: var(--color-text-muted); }
+.try-chip { min-height: 44px; font-size: 1rem; }
+
+.response-card { padding: 24px; }
+.response-destination { font-size: 1.5rem; }
+.response-meta { font-size: 1rem; }
+.audio-btn { min-height: 44px; font-size: 0.95rem; }
+.policy-banner { font-size: 1rem; }
+.recognized-query { font-size: 1rem; }
+
+/* Clarification: large, distinct, full-width choices */
+.clarification-prompt { font-size: 1.05rem; color: var(--color-text-muted); }
+.clarification-options { flex-direction: column; gap: 12px; }
+.option-chip {
+  width: 100%; min-height: 64px; flex-direction: row; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 12px 18px; text-align: left; font-size: 1.1rem;
+  background: var(--color-surface); border: 2px solid var(--color-border); color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+}
+.option-chip:hover, .option-chip:focus-visible { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.option-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.option-name { font-weight: 700; overflow-wrap: anywhere; }
+.option-floor { font-size: 0.95rem; }
+.option-chevron { flex-shrink: 0; color: var(--color-primary); }
+.fallback-action-row .option-chip { justify-content: center; color: var(--color-primary); }
+
+/* Written directions */
+.steps-heading { font-size: 1.1rem; cursor: pointer; list-style: none; min-height: 44px; display: flex; align-items: center; }
+.steps-heading::-webkit-details-marker { display: none; }
+.steps-heading::after { content: '▾'; margin-left: auto; color: var(--color-text-muted); }
+.steps-block:not([open]) .steps-heading::after { content: '▸'; }
+.step-item { font-size: 1.05rem; padding: 12px 14px 12px 50px; }
+.step-item::before { width: 26px; height: 26px; top: 13px; font-size: 0.9rem; }
+
+@media (max-width: 600px) {
+  .brand-title { font-size: 1.15rem; }
+  .brand-subtitle { font-size: 0.85rem; }
+  .lang-switcher { width: 100%; }
+  .lang-btn { flex: 1; padding: 7px 8px; min-width: 0; }
+  .location-select { width: 100%; }
+  .mic-stage { width: 148px; height: 148px; }
+  .mic-primary-btn { width: 120px; height: 120px; }
+  .text-fallback-form { flex-direction: row; }
+  .text-fallback-submit { padding: 0 16px; }
+  .text-fallback-submit span { display: none; }
+  .response-destination { font-size: 1.3rem; }
+  .audio-controls, .audio-btn { width: 100%; justify-content: center; }
+}
+
+/* Listening actions: submit what was said, or turn the mic off without submitting */
+.listening-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.mic-off-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 18px;
+  border: 2px solid var(--color-border); background: var(--color-surface); color: var(--color-text);
+  border-radius: var(--radius-full); font-weight: 700; font-size: 1rem;
+}
+.mic-off-btn:hover { border-color: var(--color-emergency); color: var(--color-emergency); background: var(--color-emergency-soft); }

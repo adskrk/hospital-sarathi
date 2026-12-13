@@ -6,9 +6,11 @@ import { useVoiceAssistant } from './hooks/useVoiceAssistant.js';
 const UI_TEXT = {
   en: {
     startingFrom: 'Starting from',
-    placeholder: 'Or type a destination (e.g., Pharmacy from Blood Lab)...',
+    placeholder: 'Type a place, e.g. Pharmacy',
+    orType: 'or type your destination',
     submit: 'Find',
     tapToStop: 'Stop Listening',
+    micOff: 'Mic off',
     speakingLabel: 'Speaking...',
     processingLabel: 'Processing...',
     browserNote:
@@ -20,9 +22,11 @@ const UI_TEXT = {
   },
   te: {
     startingFrom: 'ప్రారంభ స్థానం',
-    placeholder: 'లేదా టైప్ చేయండి (ఉదా: బ్లడ్ ల్యాబ్ నుండి ఫార్మసీ)...',
+    placeholder: 'ఉదా: ఫార్మసీ',
+    orType: 'లేదా మీ గమ్యాన్ని టైప్ చేయండి',
     submit: 'వెతుకు',
     tapToStop: 'వినడం ఆపండి',
+    micOff: 'మైక్ ఆఫ్',
     speakingLabel: 'మాట్లాడుతోంది...',
     processingLabel: 'ప్రాసెస్ చేస్తోంది...',
     browserNote:
@@ -34,9 +38,11 @@ const UI_TEXT = {
   },
   hi: {
     startingFrom: 'प्रारंभिक स्थान',
-    placeholder: 'या टाइप करें (जैसे: ब्लड लैब से फार्मेसी)...',
+    placeholder: 'जैसे: फार्मेसी',
+    orType: 'या अपना गंतव्य टाइप करें',
     submit: 'खोजें',
     tapToStop: 'सुनना बंद करें',
+    micOff: 'माइक बंद',
     speakingLabel: 'बोल रहा है...',
     processingLabel: 'खोज रहा है...',
     browserNote:
@@ -105,6 +111,7 @@ export default function App() {
     voiceDiagnostics,
     toggleListening,
     stopListening,
+    cancelListening,
     submitTextQuery,
     selectClarification,
     replayAudio,
@@ -213,10 +220,21 @@ export default function App() {
           </p>
 
           {isListening ? (
-            <button type="button" className="stop-listening-btn" onClick={stopListening}>
-              <Square size={14} aria-hidden="true" />
-              <span>{ui.tapToStop}</span>
-            </button>
+            <div className="listening-actions">
+              <button type="button" className="stop-listening-btn" onClick={stopListening}>
+                <Square size={14} aria-hidden="true" />
+                <span>{ui.tapToStop}</span>
+              </button>
+              <button
+                type="button"
+                className="mic-off-btn"
+                onClick={cancelListening}
+                aria-label={`${ui.micOff} — ${ui.tapToStop}`}
+              >
+                <MicOff size={16} aria-hidden="true" />
+                <span>{ui.micOff}</span>
+              </button>
+            </div>
           ) : null}
 
           {interimTranscript ? (
@@ -226,6 +244,23 @@ export default function App() {
           ) : (
             <p className="mic-helper-text">{strings.micHelper}</p>
           )}
+
+          <p className="search-or" aria-hidden="true"><span>{ui.orType}</span></p>
+
+          <form className="text-fallback-form" onSubmit={handleTextSubmit} aria-label="Text fallback navigation">
+            <input
+              type="text"
+              className="text-fallback-input"
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              placeholder={ui.placeholder}
+              aria-label={ui.placeholder}
+            />
+            <button type="submit" className="text-fallback-submit" aria-label={ui.submit}>
+              <Send size={18} aria-hidden="true" />
+              <span>{ui.submit}</span>
+            </button>
+          </form>
 
           {!speechSupported ? (
             <div className="status-banner warning" role="status">
@@ -255,21 +290,6 @@ export default function App() {
           onReplayAudio={replayAudio}
           onStopAudio={stopAudio}
         />
-
-        <form className="text-fallback-form" onSubmit={handleTextSubmit} aria-label="Text fallback navigation">
-          <input
-            type="text"
-            className="text-fallback-input"
-            value={textInput}
-            onChange={(e) => setTextInput(e.target.value)}
-            placeholder={ui.placeholder}
-            aria-label={ui.placeholder}
-          />
-          <button type="submit" className="text-fallback-submit">
-            <Send size={16} aria-hidden="true" />
-            <span>{ui.submit}</span>
-          </button>
-        </form>
 
         <section className="try-asking-section" aria-label="Try asking example queries">
           <p className="try-asking-title">{TRY_ASKING_TITLE[language] || TRY_ASKING_TITLE.en}</p>
