@@ -297,3 +297,37 @@ describe('figurative "heart" expressions are not medical requests (deterministic
     expectDestination(query, 'cardiology', 'en');
   });
 });
+
+describe('Telugu heart checkup wording goes to Cardiology, generic tests stay ambiguous', () => {
+  it.each([
+    ['నాకు గుండె పరీక్ష చేసుకోవాలి. ఎక్కడికి వెళ్లాలి.', 'te'],
+    ['హార్ట్ చెకప్ చేయించుకోవాలి. Where should I go?', 'te'],
+    ['గుండె పరీక్ష', 'te'],
+    ['హార్ట్ చెకప్', 'te']
+  ])('"%s" -> cardiology directly', (query, lang) => {
+    expectDestination(query, 'cardiology', lang);
+    const result = ask(query, lang);
+    expect(result.options ?? []).toEqual([]);
+    expect(result.destination.roomOrCounter).toMatch(/201/);
+  });
+
+  it.each([
+    'పరీక్ష ఎక్కడ',
+    'నాకు పరీక్ష చేసుకోవాలి ఎక్కడికి వెళ్లాలి',
+    'పరీక్షలు ఎక్కడ చేస్తారు'
+  ])('generic test query "%s" still asks which test', (query) => {
+    const result = ask(query, 'te');
+    expect(result.status).toBe('clarification_needed');
+    expect(result.options.map((o) => o.id)).toEqual(
+      expect.arrayContaining(['blood-lab', 'x-ray', 'ct-scan', 'mri-scan', 'ultrasound'])
+    );
+  });
+
+  it('a specific test stays with its own department', () => {
+    expect(ask('నాకు ఎక్స్ రే చేయించుకోవాలి', 'te').destination?.id).toBe('x-ray');
+  });
+
+  it('heart pain keeps the emergency policy', () => {
+    expect(ask('నాకు గుండె నొప్పి ఉంది', 'te').status).toBe('emergency');
+  });
+});
