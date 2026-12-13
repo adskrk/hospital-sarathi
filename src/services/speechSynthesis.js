@@ -82,6 +82,10 @@ export function loadVoices(win = globalThis, timeoutMs = 400) {
 function cleanupActiveAudio(win = activePlaybackWin || globalThis) {
   if (activeAudio) {
     try {
+      // Detach first: clearing src fires an async 'error' event that must not reach
+      // the callbacks of an utterance that has already been cancelled/replaced.
+      activeAudio.onended = null;
+      activeAudio.onerror = null;
       activeAudio.pause?.();
       activeAudio.src = '';
     } catch {
@@ -195,7 +199,10 @@ export async function getVoiceDiagnostics(win = globalThis) {
   };
 }
 
-async function speakWithBrowserSynthesis({ text, language, onStart, onEnd, onError }, win) {
+async function speakWithBrowserSynthesis(
+  { text, language, onStart, onEnd, onError, requestId },
+  win
+) {
   if (!isSpeechSynthesisSupported(win)) {
     return {
       spoken: false,
@@ -208,6 +215,10 @@ async function speakWithBrowserSynthesis({ text, language, onStart, onEnd, onErr
   const UtteranceCtor = win.SpeechSynthesisUtterance;
 
   const voices = await loadVoices(win);
+  if (requestId !== undefined && requestId !== activeRequestId) {
+    // Superseded while voices were loading: never start a stale utterance.
+    return { spoken: false, reason: 'cancelled' };
+  }
   const matchedVoice = selectVoiceForLanguage(voices, language);
   const bcp47 = getSynthesisLanguageCode(language);
 
@@ -225,9 +236,18 @@ async function speakWithBrowserSynthesis({ text, language, onStart, onEnd, onErr
   utterance.voice = matchedVoice;
   utterance.rate = 0.95;
 
-  utterance.onstart = () => onStart?.();
-  utterance.onend = () => onEnd?.();
-  utterance.onerror = (err) => onError?.(err);
+  // speechSynthesis.cancel() fires onerror/onend asynchronously for the OLD utterance,
+  // possibly after a newer one has started. Ignore callbacks from superseded requests.
+  const isStale = () => requestId !== undefined && requestId !== activeRequestId;
+  utterance.onstart = () => {
+    if (!isStale()) onStart?.();
+  };
+  utterance.onend = () => {
+    if (!isStale()) onEnd?.();
+  };
+  utterance.onerror = (err) => {
+    if (!isStale()) onError?.(err);
+  };
 
   synth.speak(utterance);
 
@@ -276,10 +296,12 @@ async function speakTeluguWithPiper({ text, requestId, onStart, onEnd, onError }
     activePlaybackWin = win;
 
     audio.onended = () => {
+      if (requestId !== activeRequestId) return;
       cleanupActiveAudio(win);
       onEnd?.();
     };
     audio.onerror = (err) => {
+      if (requestId !== activeRequestId) return;
       cleanupActiveAudio(win);
       onError?.(err);
     };
@@ -337,8 +359,8 @@ export async function speakResponse(
     }
 
     // Piper unavailable -> fall back to browser te-IN voice if installed
-    return speakWithBrowserSynthesis({ text, language, onStart, onEnd, onError }, win);
+    return speakWithBrowserSynthesis({ text, language, onStart, onEnd, onError, requestId }, win);
   }
 
-  return speakWithBrowserSynthesis({ text, language, onStart, onEnd, onError }, win);
+  return speakWithBrowserSynthesis({ text, language, onStart, onEnd, onError, requestId }, win);
 }

@@ -16,23 +16,23 @@ export const MAP_VIEWBOX = { width: 760, height: 280 };
  */
 export const FLOOR_SCHEMATIC_LAYOUTS = {
   ground: {
-    corridorY: 138,
+    corridorY: 142,
     corridorTracks: [
-      { x1: 125, y1: 138, x2: 655, y2: 138 },
-      { x1: 380, y1: 58, x2: 380, y2: 222 },
-      { x1: 125, y1: 138, x2: 125, y2: 198 },
-      { x1: 235, y1: 92, x2: 235, y2: 138 },
-      { x1: 535, y1: 138, x2: 535, y2: 198 },
-      { x1: 655, y1: 86, x2: 655, y2: 138 }
+      { x1: 115, y1: 142, x2: 656, y2: 142 },
+      { x1: 380, y1: 52, x2: 380, y2: 214 },
+      { x1: 115, y1: 142, x2: 115, y2: 214 },
+      { x1: 195, y1: 78, x2: 195, y2: 142 },
+      { x1: 625, y1: 142, x2: 625, y2: 214 },
+      { x1: 656, y1: 86, x2: 656, y2: 142 }
     ],
-    emergencyZone: { x: 580, y: 38, width: 158, height: 112 },
+    emergencyZone: { x: 576, y: 34, width: 162, height: 100 },
     nodes: {
-      'lift-ground': { x: 380, y: 58, w: 154, h: 46, kind: 'connector' },
-      'general-enquiry': { x: 235, y: 84, w: 146, h: 46, kind: 'destination' },
-      'main-reception': { x: 380, y: 222, w: 152, h: 46, kind: 'landmark' },
-      registration: { x: 125, y: 204, w: 148, h: 48, kind: 'destination' },
-      pharmacy: { x: 535, y: 204, w: 148, h: 48, kind: 'destination' },
-      emergency: { x: 658, y: 90, w: 140, h: 50, kind: 'emergency' }
+      'lift-ground': { x: 380, y: 52, w: 152, h: 44, kind: 'connector' },
+      'general-enquiry': { x: 195, y: 78, w: 144, h: 46, kind: 'destination' },
+      'main-reception': { x: 380, y: 214, w: 152, h: 46, kind: 'landmark' },
+      registration: { x: 115, y: 214, w: 144, h: 46, kind: 'destination' },
+      pharmacy: { x: 625, y: 214, w: 144, h: 46, kind: 'destination' },
+      emergency: { x: 656, y: 86, w: 140, h: 48, kind: 'emergency' }
     }
   },
   first: {
@@ -91,6 +91,81 @@ export const FLOOR_SCHEMATIC_LAYOUTS = {
     }
   }
 };
+
+export function buildCorridorWaypoints(a, b, corridorY) {
+  const raw = [{ x: a.x, y: a.y }];
+  if (typeof corridorY === 'number' && !(a.y === b.y && Math.abs(a.y - corridorY) < 4)) {
+    if (a.y !== corridorY) {
+      raw.push({ x: a.x, y: corridorY });
+    }
+    if (a.x !== b.x) {
+      raw.push({ x: b.x, y: corridorY });
+    }
+  }
+  raw.push({ x: b.x, y: b.y });
+
+  const deduped = [];
+  for (const pt of raw) {
+    const prev = deduped[deduped.length - 1];
+    if (!prev || prev.x !== pt.x || prev.y !== pt.y) {
+      deduped.push(pt);
+    }
+  }
+  return deduped;
+}
+
+function isPointInsideNode(px, py, node, pad = 2) {
+  if (!node) return false;
+  return (
+    Math.abs(px - node.x) <= node.w / 2 + pad &&
+    Math.abs(py - node.y) <= node.h / 2 + pad
+  );
+}
+
+/**
+ * Compute centered, segment-aligned directional arrow placements from actual
+ * waypoint coordinates, clipping out portions covered by start/end room boxes.
+ */
+export function buildSegmentArrows(a, b, corridorY) {
+  const pts = buildCorridorWaypoints(a, b, corridorY);
+  const arrows = [];
+
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 12) continue;
+
+    // Find the visible t-interval along p1 -> p2 not occluded by node boxes a or b
+    let tStart = 0;
+    let tEnd = 1;
+    const samples = 20;
+    const visibleTs = [];
+    for (let s = 0; s <= samples; s += 1) {
+      const t = s / samples;
+      const sx = p1.x + dx * t;
+      const sy = p1.y + dy * t;
+      if (!isPointInsideNode(sx, sy, a) && !isPointInsideNode(sx, sy, b)) {
+        visibleTs.push(t);
+      }
+    }
+    if (visibleTs.length < 2) continue;
+    tStart = visibleTs[0];
+    tEnd = visibleTs[visibleTs.length - 1];
+    const visibleLen = len * (tEnd - tStart);
+    if (visibleLen < 18) continue;
+
+    const tMid = (tStart + tEnd) / 2;
+    const x = p1.x + dx * tMid;
+    const y = p1.y + dy * tMid;
+    const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    arrows.push({ x, y, angle });
+  }
+
+  return arrows;
+}
 
 export function isMapEligibleResult(navResult) {
   if (!navResult) return false;
@@ -248,6 +323,29 @@ function buildLiftInstruction({ fromFloor, toFloor, direction, toLevelNum, langu
  * Project a calculated routePlan onto a specific floor, returning schematic nodes,
  * graph edges, highlighted route segments, and multi-floor transition metadata.
  */
+/**
+ * The graph path hops room-to-room along a corridor. Drawing every hop paints a stub
+ * (with arrows) into each room the user merely walks past. Visually collapse those
+ * pass-through rooms so the route runs along the corridor only; the first node, the
+ * last node and landmarks, assisted areas and lift/stairs connectors are always kept; only plain destination rooms are collapsed.
+ */
+export function collapsePassThroughRooms(segments, layoutNodes) {
+  if (!Array.isArray(segments) || segments.length < 2) return segments;
+  const chain = [segments[0].from];
+  for (const seg of segments) {
+    if (seg.from !== chain[chain.length - 1]) return segments; // non-contiguous: leave as is
+    chain.push(seg.to);
+  }
+  const kept = chain.filter(
+    (id, idx) => idx === 0 || idx === chain.length - 1 || layoutNodes[id]?.kind !== 'destination'
+  );
+  const out = [];
+  for (let i = 0; i < kept.length - 1; i += 1) {
+    out.push({ from: kept[i], to: kept[i + 1] });
+  }
+  return out;
+}
+
 export function buildFloorMapModel({
   floorId,
   navResult,
@@ -278,7 +376,7 @@ export function buildFloorMapModel({
   const startId = overrideStartId || navResult.routePlan.startId;
   const endId = overrideEndId || navResult.routePlan.endId;
 
-  const routeSegments = Array.isArray(overrideSegments)
+  const rawSegments = Array.isArray(overrideSegments)
     ? overrideSegments
     : (() => {
         const segs = [];
@@ -289,6 +387,7 @@ export function buildFloorMapModel({
         }
         return segs;
       })();
+  const routeSegments = collapsePassThroughRooms(rawSegments, layout.nodes);
 
   const activeNodeSet = new Set();
   for (const seg of routeSegments) {

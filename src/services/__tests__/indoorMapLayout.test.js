@@ -4,6 +4,7 @@ import {
   FLOOR_SCHEMATIC_LAYOUTS,
   buildFloorMapModel,
   buildJourneyPlan,
+  buildSegmentArrows,
   getAllFloors,
   isMapEligibleResult
 } from '../indoorMapLayout.js';
@@ -261,5 +262,81 @@ describe('Indoor Map Layout & Route Projection', () => {
     expect(hiJourney.stages[0].instruction).toMatch(/[\u0900-\u097F]/);
     expect(hiJourney.stages[1].instruction).toMatch(/मंजिल 2/);
     expect(hiJourney.stages[2].instruction).toMatch(/[\u0900-\u097F]/);
+  });
+
+  it('has zero overlapping blocks with >= 20px clearance on Ground Floor and all other floors', () => {
+    for (const [floorId, layout] of Object.entries(FLOOR_SCHEMATIC_LAYOUTS)) {
+      const entries = Object.entries(layout.nodes);
+      for (let i = 0; i < entries.length; i += 1) {
+        for (let j = i + 1; j < entries.length; j += 1) {
+          const [idA, a] = entries[i];
+          const [idB, b] = entries[j];
+          const dx = Math.abs(a.x - b.x) - (a.w + b.w) / 2;
+          const dy = Math.abs(a.y - b.y) - (a.h + b.h) / 2;
+          const separated = dx >= 20 || dy >= 20;
+          expect(separated, `${floorId}: ${idA} vs ${idB} overlap/too close`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('aligns directional arrows strictly along route segments using atan2 without 45-degree corner tilt', () => {
+    // Ground -> Second (Main Reception -> Cardiology)
+    const cardioJourney = buildJourneyPlan(resolveNavigation('Where is Cardiology?'), 'en');
+    const groundModel = cardioJourney.stages[0].mapModel;
+    const gStart = groundModel.nodes.find((n) => n.id === 'main-reception');
+    const gLift = groundModel.nodes.find((n) => n.id === 'lift-ground');
+    const groundArrows = buildSegmentArrows(gStart, gLift, groundModel.corridorY);
+    expect(groundArrows.length).toBeGreaterThan(0);
+    expect(groundArrows[0].angle).toBe(-90);
+    expect(groundArrows[0].x).toBe(380);
+
+    const secondModel = cardioJourney.stages[2].mapModel;
+    const sLift = secondModel.nodes.find((n) => n.id === 'lift-second');
+    const sCardio = secondModel.nodes.find((n) => n.id === 'cardiology');
+    const secondArrows = buildSegmentArrows(sLift, sCardio, secondModel.corridorY);
+    expect(secondArrows.length).toBeGreaterThan(0);
+    expect(Math.abs(secondArrows[0].angle)).toBe(180);
+
+    // Ground -> First (Main Reception -> Blood Lab)
+    const bloodJourney = buildJourneyPlan(resolveNavigation('Where is Blood Laboratory?'), 'en');
+    const firstModel = bloodJourney.stages[2].mapModel;
+    const fLift = firstModel.nodes.find((n) => n.id === 'lift-first');
+    const fBlood = firstModel.nodes.find((n) => n.id === 'blood-lab');
+    const firstArrows = buildSegmentArrows(fLift, fBlood, firstModel.corridorY);
+    expect(firstArrows.length).toBeGreaterThan(0);
+    expect(firstArrows[0].angle).toBe(0);
+
+    // Same-floor (Main Reception -> Pharmacy)
+    const pharmJourney = buildJourneyPlan(resolveNavigation('Where is Pharmacy?'), 'en');
+    const pharmModel = pharmJourney.stages[0].mapModel;
+    const pStart = pharmModel.nodes.find((n) => n.id === 'main-reception');
+    const pEnd = pharmModel.nodes.find((n) => n.id === 'pharmacy');
+    const pharmArrows = buildSegmentArrows(pStart, pEnd, pharmModel.corridorY);
+    expect(pharmArrows.map((a) => a.angle)).toEqual([-90, 0, 90]);
+  });
+});
+
+import { collapsePassThroughRooms } from '../indoorMapLayout.js';
+
+describe('collapsePassThroughRooms', () => {
+  it('drops plain rooms the route only walks past, keeping connectors, landmarks and endpoints', () => {
+    const nodes = {
+      lift: { kind: 'connector' },
+      a: { kind: 'destination' },
+      b: { kind: 'destination' },
+      desk: { kind: 'landmark' },
+      end: { kind: 'destination' }
+    };
+    const segs = [
+      { from: 'lift', to: 'a' },
+      { from: 'a', to: 'b' },
+      { from: 'b', to: 'desk' },
+      { from: 'desk', to: 'end' }
+    ];
+    expect(collapsePassThroughRooms(segs, nodes)).toEqual([
+      { from: 'lift', to: 'desk' },
+      { from: 'desk', to: 'end' }
+    ]);
   });
 });

@@ -11,7 +11,9 @@ import {
 } from 'lucide-react';
 import {
   MAP_VIEWBOX,
+  buildCorridorWaypoints,
   buildJourneyPlan,
+  buildSegmentArrows,
   isMapEligibleResult
 } from '../services/indoorMapLayout.js';
 import './IndoorMap.css';
@@ -20,7 +22,10 @@ const JOURNEY_LABELS = {
   en: {
     routeTitle: (dest) => `Your route to ${dest}`,
     stepOf: (cur, total) => `Step ${cur} of ${total}`,
-    prevStep: 'Previous Step',
+    prevStep: 'Previous',
+    nextUp: 'Next',
+    swipeHint: 'Swipe the map sideways to see all of it',
+    stepsLabel: 'Journey steps',
     nextStep: 'Next Step',
     showAll: 'Show All Steps',
     stepByStep: 'Step-by-Step',
@@ -48,7 +53,10 @@ const JOURNEY_LABELS = {
   te: {
     routeTitle: (dest) => `${dest} కు మీ దారి`,
     stepOf: (cur, total) => `దశ ${cur} / ${total}`,
-    prevStep: 'మునుపటి దశ',
+    prevStep: 'వెనుకకు',
+    nextUp: 'తదుపరి',
+    swipeHint: 'పూర్తి మ్యాప్ చూడటానికి పక్కకు జరపండి',
+    stepsLabel: 'ప్రయాణ దశలు',
     nextStep: 'తదుపరి దశ',
     showAll: 'అన్ని దశలు చూపు',
     stepByStep: 'దశలవారీగా',
@@ -76,7 +84,10 @@ const JOURNEY_LABELS = {
   hi: {
     routeTitle: (dest) => `${dest} के लिए आपका मार्ग`,
     stepOf: (cur, total) => `चरण ${cur} / ${total}`,
-    prevStep: 'पिछला चरण',
+    prevStep: 'पीछे',
+    nextUp: 'अगला',
+    swipeHint: 'पूरा नक्शा देखने के लिए बगल में स्वाइप करें',
+    stepsLabel: 'यात्रा के चरण',
     nextStep: 'अगला चरण',
     showAll: 'सभी चरण दिखाएं',
     stepByStep: 'चरण-दर-चरण',
@@ -108,27 +119,10 @@ function shortenLabel(text = '', maxLen = 18) {
   return `${text.slice(0, maxLen - 1).trim()}…`;
 }
 
-function buildCorridorPolylinePoints(a, b, corridorY) {
-  if (typeof corridorY !== 'number' || (a.y === b.y && Math.abs(a.y - corridorY) < 4)) {
-    return `${a.x},${a.y} ${b.x},${b.y}`;
-  }
-  const pts = [`${a.x},${a.y}`];
-  if (a.y !== corridorY) {
-    pts.push(`${a.x},${corridorY}`);
-  }
-  if (a.x !== b.x) {
-    pts.push(`${b.x},${corridorY}`);
-  }
-  if (b.y !== corridorY) {
-    pts.push(`${b.x},${b.y}`);
-  }
-  return pts.join(' ');
-}
-
 function FloorSchematicSvg({ stage, isEmergency, t }) {
   const { mapModel, role } = stage;
   const nodeById = new Map(mapModel.nodes.map((n) => [n.id, n]));
-  const arrowId = isEmergency ? 'journey-arrow-emergency' : 'journey-arrow';
+  const arrowFill = isEmergency ? '#b91c1c' : '#0b63ce';
 
   return (
     <div className="journey-map-viewport">
@@ -138,31 +132,6 @@ function FloorSchematicSvg({ stage, isEmergency, t }) {
         role="img"
         aria-label={`${mapModel.floor.name} — ${mapModel.floor.corridor}`}
       >
-        <defs>
-          <marker
-            id="journey-arrow"
-            viewBox="0 0 10 10"
-            refX="7"
-            refY="5"
-            markerWidth="5.5"
-            markerHeight="5.5"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0b63ce" />
-          </marker>
-          <marker
-            id="journey-arrow-emergency"
-            viewBox="0 0 10 10"
-            refX="7"
-            refY="5"
-            markerWidth="5.5"
-            markerHeight="5.5"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#b91c1c" />
-          </marker>
-        </defs>
-
         {/* Corridor backbone */}
         <g>
           {mapModel.corridorTracks.map((track, idx) => (
@@ -199,22 +168,33 @@ function FloorSchematicSvg({ stage, isEmergency, t }) {
           </g>
         ) : null}
 
-        {/* Active corridor-routed path with directional arrows */}
+        {/* Active corridor-routed path with segment-centered directional arrows */}
         <g>
           {mapModel.routeSegments.map((seg, idx) => {
             const a = nodeById.get(seg.from);
             const b = nodeById.get(seg.to);
             if (!a || !b) return null;
-            const points = buildCorridorPolylinePoints(a, b, mapModel.corridorY);
+            const waypoints = buildCorridorWaypoints(a, b, mapModel.corridorY);
+            const points = waypoints.map((pt) => `${pt.x},${pt.y}`).join(' ');
+            const arrows = buildSegmentArrows(a, b, mapModel.corridorY);
             return (
-              <polyline
-                key={`${seg.from}->${seg.to}-${idx}`}
-                points={points}
-                fill="none"
-                className={`journey-route-line ${isEmergency ? 'emergency' : ''}`}
-                markerMid={`url(#${arrowId})`}
-                markerEnd={`url(#${arrowId})`}
-              />
+              <g key={`${seg.from}->${seg.to}-${idx}`}>
+                <polyline
+                  points={points}
+                  fill="none"
+                  className={`journey-route-line ${isEmergency ? 'emergency' : ''}`}
+                />
+                {arrows.map((arrow, arrowIdx) => (
+                  <polygon
+                    key={arrowIdx}
+                    points="-5.5,-5 6.5,0 -5.5,5"
+                    fill={arrowFill}
+                    stroke="#ffffff"
+                    strokeWidth="1.2"
+                    transform={`translate(${arrow.x}, ${arrow.y}) rotate(${arrow.angle})`}
+                  />
+                ))}
+              </g>
             );
           })}
         </g>
@@ -260,7 +240,7 @@ function FloorSchematicSvg({ stage, isEmergency, t }) {
                   textAnchor="middle"
                   className="journey-node-label"
                 >
-                  {shortenLabel(node.label, 18)}
+                  {shortenLabel(node.label, Math.max(12, Math.floor(node.w / 8.4)))}
                 </text>
                 {badge ? (
                   <text x={node.x} y={node.y + 13} textAnchor="middle" className="journey-node-badge">
@@ -272,6 +252,7 @@ function FloorSchematicSvg({ stage, isEmergency, t }) {
           })}
         </g>
       </svg>
+      <p className="journey-swipe-hint" aria-hidden="true">{t.swipeHint}</p>
     </div>
   );
 }
@@ -365,6 +346,8 @@ export default function IndoorMap({ navResult, language = 'en' }) {
 
   const safeIndex = Math.min(activeStepIndex, journey.stages.length - 1);
   const activeStage = journey.stages[safeIndex];
+  const nextStage = journey.stages[safeIndex + 1];
+  const isLastStep = showAllSteps || safeIndex === journey.stages.length - 1;
   const statusLabel = journey.isEmergency
     ? t.statusEmergency
     : journey.isStaffAssisted
@@ -414,34 +397,39 @@ export default function IndoorMap({ navResult, language = 'en' }) {
       </div>
 
       {/* Ordered Stepper */}
-      <div className="journey-stepper" role="tablist" aria-label="Journey steps">
-        {journey.stages.map((stage, idx) => {
-          const isCurrent = !showAllSteps && idx === safeIndex;
-          const label =
-            stage.type === 'lift-transition'
-              ? `${idx + 1}. ${t.tagLift} · ${t.floorButtonLabel(stage.toLevelNum)}`
-              : stage.role === 'start-floor'
-                ? `${idx + 1}. ${t.tagStart} · ${stage.floorName}`
-                : stage.role === 'destination-floor'
-                  ? `${idx + 1}. ${t.tagDest} · ${stage.floorName}`
-                  : `${idx + 1}. ${t.tagWalk} · ${stage.floorName}`;
-          return (
-            <button
-              key={stage.id}
-              type="button"
-              role="tab"
-              aria-selected={isCurrent}
-              className={`journey-step-tab ${isCurrent ? 'active' : ''}`}
-              onClick={() => {
-                setShowAllSteps(false);
-                setActiveStepIndex(idx);
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
+      {journey.stages.length > 1 ? (
+        <ol className="journey-stepper" aria-label={t.stepsLabel}>
+          {journey.stages.map((stage, idx) => {
+            const isCurrent = !showAllSteps && idx === safeIndex;
+            const isDone = !showAllSteps && idx < safeIndex;
+            const label =
+              stage.type === 'lift-transition'
+                ? `${idx + 1}. ${t.tagLift} · ${t.floorButtonLabel(stage.toLevelNum)}`
+                : stage.role === 'start-floor'
+                  ? `${idx + 1}. ${t.tagStart} · ${stage.floorName}`
+                  : stage.role === 'destination-floor'
+                    ? `${idx + 1}. ${t.tagDest} · ${stage.floorName}`
+                    : `${idx + 1}. ${t.tagWalk} · ${stage.floorName}`;
+            return (
+              <li key={stage.id} className="journey-step-item">
+                <button
+                  type="button"
+                  aria-label={label}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  title={label}
+                  className={`journey-step-dot ${isCurrent ? 'active' : ''} ${isDone ? 'done' : ''}`}
+                  onClick={() => {
+                    setShowAllSteps(false);
+                    setActiveStepIndex(idx);
+                  }}
+                >
+                  {isDone ? <CheckCircle2 size={18} aria-hidden="true" /> : idx + 1}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
 
       {/* B / C / D. Stage Views */}
       {showAllSteps ? (
@@ -465,6 +453,18 @@ export default function IndoorMap({ navResult, language = 'en' }) {
             t={t}
           />
 
+          {nextStage ? (
+            <p className="journey-next-up">
+              <span className="journey-next-label">{t.nextUp}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+              <span>
+                {nextStage.type === 'lift-transition'
+                  ? t.liftHeading(nextStage.toFloorName)
+                  : `${t.tagDest} · ${nextStage.floorName}`}
+              </span>
+            </p>
+          ) : null}
+
           {journey.stages.length > 1 ? (
             <div className="journey-nav-controls">
               <button
@@ -476,7 +476,7 @@ export default function IndoorMap({ navResult, language = 'en' }) {
                 <ArrowLeft size={15} aria-hidden="true" />
                 <span>{t.prevStep}</span>
               </button>
-              <span className="journey-step-counter">
+              <span className="journey-step-counter" aria-live="polite">
                 {t.stepOf(safeIndex + 1, journey.stages.length)}
               </span>
               <button
@@ -496,6 +496,7 @@ export default function IndoorMap({ navResult, language = 'en' }) {
       )}
 
       {/* E. Destination Reached */}
+      {isLastStep ? (
       <div className="journey-completion">
         <CheckCircle2 size={18} aria-hidden="true" />
         <div>
@@ -506,6 +507,7 @@ export default function IndoorMap({ navResult, language = 'en' }) {
           </span>
         </div>
       </div>
+      ) : null}
 
       <p className="journey-disclaimer">{t.disclaimer}</p>
     </section>
