@@ -62,7 +62,7 @@ const INTENTS = {
       'heart department', 'గుండె డాక్టర్', 'గుండె వైద్య', 'కార్డియాలజీ', 'కార్డియాలజిస్ట్', 'दिल के डॉक्टर',
       'दिल का डॉक्टर', 'हृदय रोग', 'कार्डियोलॉजी']],
     [2, ['heart', 'gunde', 'hrudaya', 'hridaya', 'hrdaya', 'dil', 'palpitation', 'palpitations', 'heartbeat',
-      'ecg', 'ekg', 'angiogram', 'angioplasty', 'pacemaker', 'గుండె', 'హృదయ', 'दिल', 'हृदय', 'धड़कन', 'दिल की', 'हार्ट']],
+      'ecg', 'ekg', 'angiogram', 'angioplasty', 'pacemaker', 'గుండె', 'హార్ట్', 'హృదయ', 'दिल', 'हृदय', 'धड़कन', 'दिल की', 'हार्ट']],
     [1, ['chest', 'cholesterol', 'ఛాతీ', 'छाती', 'seena', 'सीने']]
   ],
   neurology: [
@@ -170,7 +170,9 @@ const PROBLEM_CUES = [
   'hua', 'hui', 'ayyindi', 'ayindi', 'takleef', 'dard', 'noppi', 'samasya', 'sambandh', 'sambandhit',
   'సమస్య', 'నొప్పి', 'తకలీఫ్', 'समस्या', 'तकलीफ', 'दर्द', 'संबंधित', 'సంబంధించిన',
   // Devanagari ASR transliterations of English problem words ("हार्ट रिलेटेड इश्यूस")
-  'इश्यू', 'रिलेटेड', 'प्रॉब्लम', 'प्रोब्लम', 'चेकअप'
+  'इश्यू', 'रिलेटेड', 'प्रॉब्लम', 'प्रोब्लम', 'चेकअप',
+  // Telugu: checkup / examination wording ("హార్ట్ చెకప్", "గుండె పరీక్ష") only counts together with a specialty cue
+  'చెకప్', 'చెక్ అప్', 'పరీక్ష'
 ];
 
 const NEGATIONS = new Set([

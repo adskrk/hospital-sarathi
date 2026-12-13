@@ -17,6 +17,7 @@ ROUTES = {
     "हार्ट की समस्या है कहाँ जाना चाहिए": "cardiology",
     "हार्ट रिलेटेड इश्यूस के लिए कहा जाऊं?": "cardiology",
     "Heart related issues keliye kahan javu?": "cardiology",
+    "నాకు గుండె పరీక్ష చేసుకోవాలి. ఎక్కడికి వెళ్లాలి.": "cardiology", "హార్ట్ చెకప్ చేయించుకోవాలి. Where should I go?": "cardiology",
     "I have a broken arm": "orthopaedics", "मेरा हाथ फ्रैक्चर हुआ कहा जा": "orthopaedics",
 }
 fails = 0
