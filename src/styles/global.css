@@ -952,3 +952,82 @@ body { font-size: 1.0625rem; }
   border-radius: var(--radius-full); font-weight: 700; font-size: 1rem;
 }
 .mic-off-btn:hover { border-color: var(--color-emergency); color: var(--color-emergency); background: var(--color-emergency-soft); }
+
+/* ===== Compact layout: query + map above the fold (CSS-only) ===== */
+.voice-hero { gap: 8px; padding: 18px 20px 16px; }
+.mic-stage { width: 112px; height: 112px; margin: 0; }
+.mic-primary-btn { width: 92px; height: 92px; gap: 4px; }
+.mic-primary-btn svg { width: 34px; height: 34px; }
+.mic-primary-label { font-size: 1.05rem; margin: 0; }
+.mic-helper-text { margin: 0; font-size: 0.9rem; }
+.search-or { margin: 0; }
+.text-fallback-input, .text-fallback-submit { min-height: 44px; }
+.try-asking-section { margin: 0; }
+.response-card { padding: 16px 20px; }
+.journey-map-svg { max-height: min(46vh, 420px); }
+
+/* Desktop: query column on the left, response + map on the right (no stacking) */
+@media (min-width: 1000px) {
+  .main-content:has(.response-card) {
+    display: grid;
+    grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    column-gap: 20px;
+    row-gap: 16px;
+    max-width: 1360px;
+    padding: 16px 24px 28px;
+  }
+  .main-content:has(.response-card) > .voice-hero { grid-column: 1; grid-row: 1; }
+  .main-content:has(.response-card) > .try-asking-section { grid-column: 1; grid-row: 2; }
+  .main-content:has(.response-card) > .response-card { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+  .main-content:has(.response-card) .journey-map-svg { max-height: min(52vh, 480px); }
+  .main-content:not(:has(.response-card)) { max-width: 760px; padding-top: 16px; }
+}
+
+/* Mobile: query controls first, then map; keep everything inside the viewport */
+@media (max-width: 600px) {
+  .main-content { padding: 12px 12px 24px; gap: 12px; }
+  .voice-hero { padding: 14px 12px 12px; }
+  .mic-stage { width: 100px; height: 100px; }
+  .mic-primary-btn { width: 84px; height: 84px; }
+  .journey-map-svg { max-height: 36vh; }
+  .response-card, .voice-hero, .journey-container { max-width: 100%; box-sizing: border-box; }
+  .step-item { padding-left: 46px; }
+}
+html, body { overflow-x: hidden; }
+
+/* Starting-location dropdown must never overflow its card */
+.location-selector-row { width: 100%; max-width: 100%; min-width: 0; }
+.location-select {
+  width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.location-pill { max-width: 100%; }
+
+/* Grid/flex children must be allowed to shrink below their content (long <option> text) */
+.main-content > * { min-width: 0; max-width: 100%; }
+.voice-hero { overflow: hidden; }
+.voice-hero > * { max-width: 100%; }
+
+/* ===== Desktop full-screen fit: map left, current instruction right, controls right below ===== */
+@media (min-width: 1000px) {
+  .response-card { padding: 14px 20px; gap: 8px; }
+  .recognized-query { margin: 0; font-size: 0.95rem; }
+  .response-destination { font-size: 1.35rem; margin: 0; }
+  .response-header { margin: 0; gap: 8px; }
+  .journey-container { margin-top: 6px; padding: 12px 14px; }
+  .journey-header { margin-bottom: 8px; }
+  .journey-summary-line, .journey-swipe-hint { display: none; }
+  .journey-stage-card {
+    display: grid; grid-template-columns: minmax(0, 1fr) 270px; column-gap: 16px;
+    grid-template-rows: auto 1fr; align-items: start; padding: 10px;
+  }
+  .journey-stage-card > .stage-card-top { grid-column: 2; grid-row: 1; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; }
+  .journey-stage-card > .journey-map-viewport { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
+  .journey-stage-card > .stage-instruction { grid-column: 2; grid-row: 2; margin: 0; font-size: 1.05rem; }
+  .journey-map-svg { max-height: min(50vh, 440px); }
+  .journey-nav-controls { margin-top: 8px; }
+  .journey-next-up { margin: 6px 0 0; }
+  .journey-disclaimer { display: none; }
+}

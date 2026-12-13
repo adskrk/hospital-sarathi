@@ -62,7 +62,7 @@ const INTENTS = {
       'heart department', 'గుండె డాక్టర్', 'గుండె వైద్య', 'కార్డియాలజీ', 'కార్డియాలజిస్ట్', 'दिल के डॉक्टर',
       'दिल का डॉक्टर', 'हृदय रोग', 'कार्डियोलॉजी']],
     [2, ['heart', 'gunde', 'hrudaya', 'hridaya', 'hrdaya', 'dil', 'palpitation', 'palpitations', 'heartbeat',
-      'ecg', 'ekg', 'angiogram', 'angioplasty', 'pacemaker', 'గుండె', 'హృదయ', 'दिल', 'हृदय', 'धड़कन', 'दिल की']],
+      'ecg', 'ekg', 'angiogram', 'angioplasty', 'pacemaker', 'గుండె', 'హృదయ', 'दिल', 'हृदय', 'धड़कन', 'दिल की', 'हार्ट']],
     [1, ['chest', 'cholesterol', 'ఛాతీ', 'छाती', 'seena', 'सीने']]
   ],
   neurology: [
@@ -168,7 +168,9 @@ const PROBLEM_CUES = [
   'fracture', 'fractured', 'sprain', 'swelling', 'infection', 'diarrhoea', 'diarrhea',
   'हुआ', 'हुई', 'हो गया', 'हो गई', 'हो गयी', 'అయింది', 'అయ్యింది', 'వచ్చింది',
   'hua', 'hui', 'ayyindi', 'ayindi', 'takleef', 'dard', 'noppi', 'samasya', 'sambandh', 'sambandhit',
-  'సమస్య', 'నొప్పి', 'తకలీఫ్', 'समस्या', 'तकलीफ', 'दर्द', 'संबंधित', 'సంబంధించిన'
+  'సమస్య', 'నొప్పి', 'తకలీఫ్', 'समस्या', 'तकलीफ', 'दर्द', 'संबंधित', 'సంబంధించిన',
+  // Devanagari ASR transliterations of English problem words ("हार्ट रिलेटेड इश्यूस")
+  'इश्यू', 'रिलेटेड', 'प्रॉब्लम', 'प्रोब्लम', 'चेकअप'
 ];
 
 const NEGATIONS = new Set([
@@ -335,6 +337,13 @@ export function scoreIntents(normalizedQuery) {
   return scored;
 }
 
+/** Idioms where "heart" is figurative; deliberately narrow (never matches plain "heart pain" etc.). */
+const FIGURATIVE_HEART =
+  /\b(broken heart|heart ?broken|heartbreak\w*|broke(n)? (my|his|her|your|our|their) heart|heart (is|was|has been|got|gets) (broken|broke)|my heart broke)\b/;
+
+/** True for idioms like "broken heart" / "heartbroken" that must never be treated as a cardiology request. */
+export const isFigurativeHeart = (text) => FIGURATIVE_HEART.test(norm(text));
+
 /**
  * Understand a natural-language request.
  * @param {string} normalizedQuery already normalized (lowercase, punctuation stripped)
@@ -343,6 +352,8 @@ export function scoreIntents(normalizedQuery) {
 export function resolveNaturalIntent(normalizedQuery) {
   const query = norm(normalizedQuery);
   if (!query) return null;
+  // Figurative uses of "heart" ("I have a broken heart", "you broke my heart") are not medical requests.
+  if (FIGURATIVE_HEART.test(query)) return null;
 
   const scored = scoreIntents(query);
   if (scored.length === 0 || scored[0].score < MIN_INTENT_SCORE) return null;

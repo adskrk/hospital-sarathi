@@ -245,3 +245,55 @@ describe('natural-language intent: transliteration helpers', () => {
     expect(resolveNaturalIntent('naaku haddi virigindi ekkada chupinchukovali problem')?.destinationId).toBe('orthopaedics');
   });
 });
+
+describe('Devanagari "हार्ट" (ASR transliteration of heart)', () => {
+  it.each([
+    'हार्ट रिलेटेड इश्यूस के लिए कहा जाऊं?',
+    'हार्ट की समस्या है कहाँ जाना चाहिए'
+  ])('routes "%s" to cardiology', (query) => {
+    expectDestination(query, 'cardiology', 'hi');
+  });
+
+  it('still routes the romanized query to cardiology', () => {
+    expectDestination('Heart related issues keliye kahan javu?', 'cardiology', 'hi');
+  });
+
+  it.each([
+    'My friend is a heart surgeon',
+    'I have a broken heart',
+    'Where is the cafeteria?'
+  ])('does not route "%s" to any department', (query) => {
+    for (const lang of ['en', 'te', 'hi']) {
+      const result = ask(query, lang);
+      expect(result.status, query).toBe('unknown');
+      expect(result.destination).toBeNull();
+    }
+  });
+});
+
+describe('figurative "heart" expressions are not medical requests (deterministic layer)', () => {
+  it.each([
+    'I have a broken heart.',
+    'My heart is broken.',
+    'You broke my heart.',
+    'I am heartbroken.',
+    'This is a broken-heart story.'
+  ])('does not route "%s"', (query) => {
+    for (const lang of ['en', 'te', 'hi']) {
+      const result = ask(query, lang);
+      expect(result.status, query).toBe('unknown');
+      expect(result.destination).toBeNull();
+    }
+  });
+
+  it('"I have heart pain." is still handled by the deterministic emergency policy', () => {
+    expect(ask('I have heart pain.', 'en').status).toBe('emergency');
+  });
+
+  it.each([
+    'I need to get my heart checked.',
+    'I have a heart-related medical problem.'
+  ])('genuine medical query "%s" still reaches cardiology', (query) => {
+    expectDestination(query, 'cardiology', 'en');
+  });
+});

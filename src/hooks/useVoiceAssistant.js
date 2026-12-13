@@ -17,6 +17,7 @@ import {
   isSpeechRecognitionSupported,
   mapRecognitionError
 } from '../services/speechRecognition.js';
+import { resolveSemantic } from '../services/semanticIntent.js';
 import {
   allTokensInActive,
   isFuzzyEcho,
@@ -1328,6 +1329,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           language: activeLang,
           startingLocationId: currentStartId,
           source,
+          semanticFallback: resolveSemantic,
           onSpokenText: markSpokenText,
           onSpeechStart: () => {
             isSpeakingRef.current = true;
