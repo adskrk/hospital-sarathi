@@ -1031,3 +1031,36 @@ html, body { overflow-x: hidden; }
   .journey-next-up { margin: 6px 0 0; }
   .journey-disclaimer { display: none; }
 }
+
+/* ===== Visit plan strip ===== */
+.visit-plan {
+  width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;
+  background: rgba(255, 255, 255, 0.9); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); padding: 14px 16px; box-shadow: var(--shadow-sm);
+}
+.visit-plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.visit-plan-title { margin: 0; font-size: 1.05rem; }
+.visit-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; background: none; border: none; color: var(--color-text-muted); font-size: 0.9rem; cursor: pointer; }
+.visit-stops { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.visit-stop { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: var(--radius-full); background: #eef3fa; color: var(--color-text-muted); font-size: 0.95rem; }
+.visit-stop.current { background: var(--color-primary); color: #fff; font-weight: 700; }
+.visit-stop.done { background: #e3f4ea; color: #1b6b3a; }
+.visit-stop.skipped { text-decoration: line-through; opacity: 0.7; }
+.visit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.visit-primary, .visit-secondary, .visit-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+  border-radius: var(--radius-full); font-weight: 700; font-size: 1rem; cursor: pointer;
+}
+.visit-primary { flex: 1 1 160px; padding: 0 18px; border: none; background: var(--color-primary); color: #fff; }
+.visit-secondary, .visit-chip { padding: 0 14px; border: 2px solid var(--color-border); background: var(--color-surface); color: var(--color-text); }
+.visit-chip:hover, .visit-secondary:hover { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.visit-chip.back { align-self: flex-start; color: var(--color-primary); }
+.visit-next-title { margin: 0 0 6px; font-weight: 700; color: var(--color-text-muted); font-size: 0.95rem; }
+.visit-next-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.visit-complete { margin: 0; font-weight: 700; color: #1b6b3a; }
+
+@media (min-width: 1000px) {
+  .main-content:has(.response-card) > .visit-plan { grid-column: 1; grid-row: 2; }
+  .main-content:has(.response-card) > .try-asking-section { grid-row: 3; }
+  .main-content:has(.response-card) > .response-card { grid-row: 1 / span 3; }
+}

@@ -19,6 +19,17 @@ import {
 } from '../services/speechRecognition.js';
 import { resolveSemantic } from '../services/semanticIntent.js';
 import {
+  addStop,
+  completeCurrent,
+  createSession,
+  currentStop,
+  describeSession,
+  isExpired,
+  parseVisitCommand,
+  parseVisitPlan,
+  skipCurrent
+} from '../services/visitSession.js';
+import {
   allTokensInActive,
   isFuzzyEcho,
   stripEchoPrefix,
@@ -593,6 +604,27 @@ export function matchClarificationOption(query, options) {
   return tied.length === 1 ? tied[0].option : null;
 }
 
+const VISIT_STORAGE_KEY = 'sarathi.visit';
+
+function loadStoredVisit() {
+  try {
+    const raw = globalThis.sessionStorage?.getItem(VISIT_STORAGE_KEY);
+    const stored = raw ? JSON.parse(raw) : null;
+    return stored && !isExpired(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeVisit(session) {
+  try {
+    if (session) globalThis.sessionStorage?.setItem(VISIT_STORAGE_KEY, JSON.stringify(session));
+    else globalThis.sessionStorage?.removeItem(VISIT_STORAGE_KEY);
+  } catch {
+    // storage unavailable: the plan simply lives in memory
+  }
+}
+
 export function useVoiceAssistant(initialLanguage = 'en') {
   const [language, setLanguageState] = useState(initialLanguage);
   const [startingLocationId, setStartingLocationIdState] = useState('main-reception');
@@ -603,6 +635,10 @@ export function useVoiceAssistant(initialLanguage = 'en') {
   const [recognizedQuery, setRecognizedQuery] = useState('');
   const [textInput, setTextInput] = useState('');
   const [navResult, setNavResult] = useState(null);
+  // Visit plan (ordered stops). Tab-scoped (sessionStorage) and expires, so it never outlives a visit.
+  const visitRef = useRef(loadStoredVisit());
+  const [visitSession, setVisitSessionState] = useState(visitRef.current);
+  const [lastDestination, setLastDestination] = useState(null);
   const [statusNotice, setStatusNotice] = useState(null);
   const [voiceDiagnostics, setVoiceDiagnostics] = useState(null);
 
@@ -651,6 +687,8 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     ) {
       setStartingLocationIdState(result.destination.id);
       startIdRef.current = result.destination.id;
+      // Session-scoped (memory only): powers the "Back to <last destination>" chip.
+      setLastDestination({ id: result.destination.id, name: result.destination.name });
     }
   }, []);
 
@@ -1084,6 +1122,95 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     [handleSpeechOutcome, markSpokenText, scheduleAutoResume, triggerAutoResumeIfEligible]
   );
 
+  const setVisit = useCallback((session) => {
+    visitRef.current = session;
+    setVisitSessionState(session);
+    storeVisit(session);
+  }, []);
+
+  const activeVisit = useCallback(() => {
+    const session = visitRef.current;
+    if (session && isExpired(session)) {
+      setVisit(null);
+      return null;
+    }
+    return session;
+  }, [setVisit]);
+
+  // Route to one stop of the plan (same pipeline as choosing an option: BFS route + spoken directions).
+  const goToStop = useCallback(
+    (stop, { fromVoice = false } = {}) => {
+      if (navResultRef.current?.clarificationTarget === 'start') {
+        navResultRef.current = null;
+      }
+      return selectClarification({ id: stop.id, name: stop.name }, { fromVoice });
+    },
+    [selectClarification]
+  );
+
+  const speakVisitNotice = useCallback(
+    async (message, source) => {
+      setStatusNotice({ type: 'info', message });
+      const seq = ++querySeqRef.current;
+      setIsProcessing(false);
+      setInterimTranscript('');
+      const outcome = await speakNotice(message, { source, seq, autoResume: source === 'voice' });
+      return { visitNotice: true, speechOutcome: outcome };
+    },
+    [speakNotice]
+  );
+
+  // "Done / next" and "skip": finish the current stop and guide to the next one.
+  const advanceVisit = useCallback(
+    async (kind = 'next', { source = 'text' } = {}) => {
+      const session = activeVisit();
+      if (!session) return null;
+      const updated = kind === 'skip' ? skipCurrent(session) : completeCurrent(session);
+      setVisit(updated);
+      const stop = currentStop(updated);
+      if (stop) return goToStop(stop, { fromVoice: source === 'voice' });
+      return speakVisitNotice(describeSession(updated, languageRef.current), source);
+    },
+    [activeVisit, goToStop, setVisit, speakVisitNotice]
+  );
+
+  const cancelVisit = useCallback(
+    async ({ source = 'text' } = {}) => {
+      setVisit(null);
+      const msg =
+        { te: 'మీ ప్లాన్ రద్దు చేయబడింది.', hi: 'आपका प्लान रद्द कर दिया गया है।' }[languageRef.current] ||
+        'Your visit plan has been cancelled.';
+      return speakVisitNotice(msg, source);
+    },
+    [setVisit, speakVisitNotice]
+  );
+
+  // Start a plan (>= 1 stops) and guide to the first stop.
+  const startVisit = useCallback(
+    (stops, { source = 'text' } = {}) => {
+      const session = createSession(stops);
+      setVisit(session);
+      setStatusNotice({ type: 'info', message: describeSession(session, languageRef.current) });
+      return goToStop(currentStop(session), { fromVoice: source === 'voice' });
+    },
+    [goToStop, setVisit]
+  );
+
+  // "What next?" chip: add a stop; with no active plan this simply starts one.
+  const addVisitStop = useCallback(
+    (stop, { source = 'text' } = {}) => {
+      const session = activeVisit();
+      if (!session || !currentStop(session)) {
+        return startVisit([stop], { source });
+      }
+      const updated = addStop(session, stop);
+      setVisit(updated);
+      setStatusNotice({ type: 'info', message: describeSession(updated, languageRef.current) });
+      return null;
+    },
+    [activeVisit, setVisit, startVisit]
+  );
+
   const runQuery = useCallback(
     async (query, source = 'text') => {
       pendingResumeListeningRef.current = false;
@@ -1133,6 +1260,19 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           autoResume: source === 'voice'
         });
         return { repeated: false, speechOutcome: outcome };
+      }
+
+      // 2b. Visit-plan voice commands (only while a plan is active and no choice is pending)
+      {
+        const session = activeVisit();
+        const command = session ? parseVisitCommand(query) : null;
+        if (command && command !== 'repeat' && navResultRef.current?.status !== 'clarification_needed') {
+          if (isSpeakingRef.current) stopAudio();
+          setInterimTranscript('');
+          if (command === 'next' || command === 'skip') return advanceVisit(command, { source });
+          if (command === 'cancel') return cancelVisit({ source });
+          if (command === 'where') return speakVisitNotice(describeSession(session, activeLang), source);
+        }
       }
 
       // 3. Cancel current interaction (clears pending clarification/context & stops audio safely)
@@ -1314,6 +1454,20 @@ export function useVoiceAssistant(initialLanguage = 'en') {
         }
       }
 
+      // 6c. Multi-stop request ("cardiology then blood test then pharmacy") -> visit plan
+      if (navResultRef.current?.status !== 'clarification_needed') {
+        const plan = parseVisitPlan(query, {
+          language: activeLang,
+          startingLocationId: startIdRef.current
+        });
+        if (plan?.status === 'plan') {
+          if (isSpeakingRef.current) stopAudio();
+          setRecognizedQuery(query);
+          setInterimTranscript('');
+          return startVisit(plan.stops, { source });
+        }
+      }
+
       // 7. Process ordinary navigation queries (and destination corrections/follow-ups)
       pendingDestinationQueryRef.current = null;
       clarificationRepromptCountRef.current = 0;
@@ -1391,14 +1545,19 @@ export function useVoiceAssistant(initialLanguage = 'en') {
       }
     },
     [
+      activeVisit,
       advanceStartingLocationFromResult,
+      advanceVisit,
+      cancelVisit,
       handleSpeechOutcome,
       markSpokenText,
       replayAudio,
       scheduleAutoResume,
       selectClarification,
       speakNotice,
+      speakVisitNotice,
       speechSupported,
+      startVisit,
       stopAudio,
       triggerAutoResumeIfEligible
     ]
@@ -1702,6 +1861,12 @@ export function useVoiceAssistant(initialLanguage = 'en') {
   );
 
   return {
+    visitSession,
+    lastDestination,
+    advanceVisit,
+    cancelVisit,
+    addVisitStop,
+    goToStop,
     language,
     setLanguage,
     startingLocationId,

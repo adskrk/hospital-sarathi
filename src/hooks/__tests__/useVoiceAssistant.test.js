@@ -1027,3 +1027,71 @@ describe('Explicit-tap, task-based microphone lifecycle', () => {
     expect(recognizerCount()).toBe(count);
   });
 });
+
+describe('Visit plan (multi-stop) flow', () => {
+  beforeEach(() => globalThis.sessionStorage?.clear?.());
+
+  it('builds a plan from "A then B", guides stop by stop, and ends cleanly', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('Cardiology then pharmacy');
+    await flushAsync();
+    expect(getLatest().visitSession?.stops.map((s) => s.id)).toEqual(['cardiology', 'pharmacy']);
+    expect(getLatest().navResult?.destination?.id).toBe('cardiology');
+
+    await getLatest().submitTextQuery('done');
+    await flushAsync();
+    expect(getLatest().navResult?.destination?.id).toBe('pharmacy');
+    expect(getLatest().visitSession?.stops.map((s) => s.status)).toEqual(['done', 'current']);
+
+    await getLatest().advanceVisit('next');
+    await flushAsync();
+    expect(getLatest().visitSession?.stops.map((s) => s.status)).toEqual(['done', 'done']);
+    expect(getLatest().lastDestination?.id).toBe('pharmacy');
+  });
+
+  it('cancel plan clears it; a plain single query never creates a plan', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('Where is Cardiology?');
+    await flushAsync();
+    expect(getLatest().visitSession).toBeNull();
+
+    await getLatest().submitTextQuery('Cardiology then pharmacy');
+    await flushAsync();
+    expect(getLatest().visitSession).not.toBeNull();
+    await getLatest().submitTextQuery('cancel plan');
+    await flushAsync();
+    expect(getLatest().visitSession).toBeNull();
+  });
+
+  it('"done" with no plan is an ordinary query, and emergencies are never planned', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('done');
+    await flushAsync();
+    expect(getLatest().visitSession).toBeNull();
+
+    await getLatest().submitTextQuery('pharmacy then I have chest pain');
+    await flushAsync();
+    expect(getLatest().visitSession).toBeNull();
+    expect(getLatest().navResult?.status).toBe('emergency');
+  });
+
+  it('"What next?" chip adds a stop and keeps the current guidance', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('Where is Cardiology?');
+    await flushAsync();
+    await getLatest().addVisitStop({ id: 'blood-lab', name: 'Blood test' });
+    await flushAsync();
+    expect(getLatest().visitSession?.stops.map((s) => s.id)).toEqual(['blood-lab']);
+    expect(getLatest().navResult?.destination?.id).toBe('blood-lab');
+  });
+
+  it('spoken "next" works as a voice command while a plan is active', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('Cardiology then pharmacy');
+    await flushAsync();
+    getLatest().toggleListening();
+    latestRecognizerCallbacks.onResult('next');
+    await flushAsync();
+    expect(getLatest().navResult?.destination?.id).toBe('pharmacy');
+  });
+});
