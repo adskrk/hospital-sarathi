@@ -1167,3 +1167,45 @@ html, body { overflow-x: hidden; }
   position: sticky; bottom: 8px; z-index: 5; padding: 8px; border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.96); box-shadow: 0 6px 20px rgba(15, 37, 64, 0.16);
 }
+
+/* ===== Phones: map first. Everything above the map is compacted so route + instruction fit one screen ===== */
+@media (max-width: 700px) {
+  .app-shell .response-card { padding: 12px; gap: 8px; }
+  .app-shell .recognized-query, .app-shell .response-meta, .app-shell .journey-summary-line, .app-shell .journey-disclaimer { display: none; }
+  .app-shell .response-header { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+  .app-shell .response-title-group { flex: 1 1 auto; min-width: 0; }
+  .app-shell .response-destination { font-size: 1.1rem; line-height: 1.25; margin: 0; }
+  .app-shell .audio-controls { flex: 0 0 auto; width: auto; gap: 6px; }
+  .app-shell .audio-btn { width: auto; min-height: 36px; padding: 0 10px; font-size: 0.85rem; }
+  .app-shell .journey-container { margin-top: 0; padding: 10px; }
+  .app-shell .journey-header { margin-bottom: 6px; gap: 6px; flex-wrap: nowrap; align-items: center; }
+  .app-shell .journey-title { font-size: 1rem; margin: 0; }
+  .app-shell .journey-title-row { gap: 6px; }
+  .app-shell .journey-mode-btn { min-height: 36px; padding: 0 10px; font-size: 0.85rem; white-space: nowrap; flex: 0 0 auto; }
+  .app-shell .journey-mode-btn span { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; }
+  .app-shell .journey-stepper { margin: 4px 0; }
+  .app-shell .journey-step-tab { width: 36px; height: 36px; }
+  .app-shell .journey-stage-card { padding: 8px; }
+  .app-shell .stage-card-top { margin-bottom: 4px; flex-wrap: nowrap; gap: 6px; }
+  .app-shell .stage-floor-name { font-size: 0.95rem; white-space: nowrap; }
+  .app-shell .stage-pill { font-size: 0.8rem; padding: 4px 8px; white-space: nowrap; }
+  .app-shell .journey-map-svg { max-height: 30vh; }
+  .app-shell .stage-action { font-size: 1.1rem; margin: 6px 0 2px; }
+  .app-shell .stage-instruction { font-size: 0.92rem; }
+  .app-shell .journey-next-up { margin: 4px 0; font-size: 0.85rem; }
+  .app-shell .visit-plan { padding: 10px 12px; gap: 8px; }
+  .app-shell .visit-actions { flex-wrap: nowrap; }
+  .app-shell .visit-primary { flex: 1 1 auto; min-height: 40px; }
+  .app-shell .visit-secondary { min-height: 40px; }
+}
+
+@media (max-width: 700px) {
+  .app-shell .journey-header > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .app-shell .journey-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-shell .journey-status-badge.public { display: none; }
+  .app-shell .journey-mode-btn { width: 40px; min-width: 40px; padding: 0; justify-content: center; }
+  .app-shell .journey-mode-btn span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .app-shell .journey-mode-btn svg { width: 18px; height: 18px; }
+}
