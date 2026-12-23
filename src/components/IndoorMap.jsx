@@ -182,11 +182,15 @@ function FloorSchematicSvg({ stage, isEmergency, t }) {
                 <polyline
                   points={points}
                   fill="none"
+                  pathLength="1"
+                  style={{ '--seg': idx }}
                   className={`journey-route-line ${isEmergency ? 'emergency' : ''}`}
                 />
                 {arrows.map((arrow, arrowIdx) => (
                   <polygon
                     key={arrowIdx}
+                    className="journey-route-arrow"
+                    style={{ '--seg': idx }}
                     points="-5.5,-5 6.5,0 -5.5,5"
                     fill={arrowFill}
                     stroke="#ffffff"
@@ -312,7 +316,7 @@ function StageCard({ stage, stageNumber, isEmergency, t }) {
         <span className="stage-floor-name">{stage.floorName}</span>
       </div>
 
-      <FloorSchematicSvg stage={stage} isEmergency={isEmergency} t={t} />
+      <FloorSchematicSvg key={stage.id} stage={stage} isEmergency={isEmergency} t={t} />
 
       <p className="stage-instruction">{stage.instruction}</p>
     </div>

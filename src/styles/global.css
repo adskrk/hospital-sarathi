@@ -1064,3 +1064,28 @@ html, body { overflow-x: hidden; }
   .main-content:has(.response-card) > .try-asking-section { grid-row: 3; }
   .main-content:has(.response-card) > .response-card { grid-row: 1 / span 3; }
 }
+
+/* ===== Motion: transitions and the route drawing itself (pure CSS; respects reduced motion) ===== */
+@keyframes sarathi-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes sarathi-draw { to { stroke-dashoffset: 0; } }
+@keyframes sarathi-pop { from { opacity: 0; } to { opacity: 1; } }
+
+.response-card, .visit-plan { animation: sarathi-rise 0.4s cubic-bezier(.2, .8, .2, 1) both; }
+.visit-plan { animation-delay: 0.05s; }
+.option-chip { animation: sarathi-rise 0.35s ease both; }
+.option-chip:nth-child(2) { animation-delay: 0.05s; }
+.option-chip:nth-child(3) { animation-delay: 0.1s; }
+.option-chip:nth-child(n+4) { animation-delay: 0.15s; }
+.visit-stop { transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease; }
+.visit-stop.current { transform: scale(1.04); }
+
+.journey-route-line {
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: sarathi-draw 0.9s ease-out forwards; animation-delay: calc(var(--seg, 0) * 0.55s + 0.15s);
+}
+.journey-route-arrow { animation: sarathi-pop 0.3s ease both; animation-delay: calc(var(--seg, 0) * 0.55s + 0.7s); }
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-route-line { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
+  .journey-route-arrow, .response-card, .visit-plan, .option-chip { animation: none; }
+}
