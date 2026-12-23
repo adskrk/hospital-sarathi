@@ -35,14 +35,14 @@ the screen confirms. Mobile-first PWA that also works on desktop/kiosk.
 ### Phase 2 — Look & feel (no heavy dependencies)
 | # | Item | Status |
 |---|---|---|
-| 2.1 | Intro splash (logo draw-in, skipped on repeat visits) | ⬜ |
+| 2.1 | Intro splash (logo draw-in, once per tab, skipped for reduced-motion) — `index.html` + `public/splash.css`; not yet visually reviewed | ✅ code |
 | 2.2 | View Transitions API between idle → listening → result (CSS fallback) | ⬜ |
 | 2.3 | Voice waveform driven by real mic level | ⬜ |
 | 2.4 | Map: route draws itself, pulsing "you are here" | ⬜ |
 | 2.5 | Mobile bottom-sheet for directions (CSS scroll-snap, no library) | ⬜ |
 | 2.6 | Skeleton loaders, haptics, dark mode, reduced-motion respect | ⬜ |
 | 2.7 | Calm/elder mode: huge mic, pictograms, Telugu-first, auto-read, "Sarathi" guide character | ⬜ |
-| 2.8 | PWA: manifest, service worker, offline shell, installable | ⬜ |
+| 2.8 | PWA: manifest, service worker (`public/sw.js`, never caches /api/), SVG icon — PNG 192/512 icons still needed for installability on some browsers; Google Fonts are still loaded from the CDN (not available offline) | 🚧 |
 | 2.9 | Font subsetting (Telugu/Devanagari), lazy-load map/voice code, Lighthouse budget | ⬜ |
 
 ### Phase 3 — Realistic hospital + richer guidance

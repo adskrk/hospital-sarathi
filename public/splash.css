@@ -1,0 +1,12 @@
+#splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: linear-gradient(160deg, #0b63ce 0%, #3b8cf0 100%); color: #fff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  transition: opacity .45s ease, transform .45s ease; }
+#splash.hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
+.no-splash #splash { display: none; }
+#splash svg { width: 96px; height: 96px; }
+#splash .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: splash-draw 1s ease forwards; }
+#splash .draw.pulse { animation-delay: .35s; }
+#splash h1 { margin: 0; font-size: 1.7rem; letter-spacing: .01em; opacity: 0; animation: splash-up .6s .5s ease forwards; }
+#splash p { margin: 0; opacity: 0; font-size: 1rem; animation: splash-up .6s .7s ease forwards; }
+@keyframes splash-draw { to { stroke-dashoffset: 0; } }
+@keyframes splash-up { from { opacity: 0; transform: translateY(8px); } to { opacity: .92; transform: none; } }
