@@ -1089,3 +1089,81 @@ html, body { overflow-x: hidden; }
   .journey-route-line { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
   .journey-route-arrow, .response-card, .visit-plan, .option-chip { animation: none; }
 }
+
+/* ===== Map clarity, one clear action per step, arrival moment ===== */
+.journey-node.jnode-faded { opacity: 0.4; }
+.journey-floor-label { font-size: 13px; font-weight: 700; fill: #5b7290; letter-spacing: 0.06em; text-transform: uppercase; }
+.journey-here-dot { fill: #16a34a; stroke: #fff; stroke-width: 1.5; }
+.journey-here-ring { fill: none; stroke: #16a34a; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: sarathi-ring 1.8s ease-out infinite; }
+@keyframes sarathi-ring { from { transform: scale(1); opacity: 0.7; } to { transform: scale(2.8); opacity: 0; } }
+.journey-swipe-hint { display: none; }
+
+.stage-action { margin: 4px 0 2px; font-size: 1.3rem; line-height: 1.25; color: var(--color-text); }
+.stage-instruction { font-size: 0.98rem; color: var(--color-text-muted); }
+
+.going-to { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 14px; border-radius: var(--radius-full); background: #eaf7ee; color: #1b6b3a; font-size: 0.95rem; max-width: 100%; }
+.going-to span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.journey-completion { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; transition: background 0.3s ease, border-color 0.3s ease; }
+.journey-completion-body { flex: 1 1 180px; display: flex; flex-direction: column; min-width: 0; }
+.journey-arrived-btn { min-height: 48px; padding: 0 22px; border: none; border-radius: var(--radius-full); background: #16a34a; color: #fff; font-size: 1.05rem; font-weight: 700; cursor: pointer; flex: 0 0 auto; }
+.journey-arrived-btn:hover { background: #12853c; }
+.journey-completion.confirmed { background: #e3f4ea; border-color: #86d4a2; }
+.journey-completion.confirmed .journey-completion-icon { color: #16a34a; animation: sarathi-checkpop 0.5s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes sarathi-checkpop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-here-ring, .journey-completion.confirmed .journey-completion-icon { animation: none; }
+  .journey-here-ring { display: none; }
+}
+
+@media (min-width: 1000px) {
+  .journey-stage-card { grid-template-rows: auto auto 1fr; }
+  .journey-stage-card > .journey-map-viewport { grid-row: 1 / span 3; }
+  .journey-stage-card > .stage-action { grid-column: 2; grid-row: 2; }
+  .journey-stage-card > .stage-instruction { grid-row: 3; }
+}
+
+/* Phones: after a route exists, the query area collapses to one compact row and the map comes first */
+@media (max-width: 700px) {
+  .app-shell.has-route .voice-hero { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 10px; row-gap: 8px; align-items: center; padding: 10px 12px; }
+  .app-shell.has-route .voice-hero > * { grid-column: 1 / -1; }
+  .app-shell.has-route .mic-stage { grid-column: 1; width: 64px; height: 64px; }
+  .app-shell.has-route .mic-primary-btn { width: 54px; height: 54px; border-width: 2px; }
+  .app-shell.has-route .mic-primary-btn svg { width: 24px; height: 24px; }
+  .app-shell.has-route .text-fallback-form { grid-column: 2; }
+  .app-shell.has-route .mic-primary-label,
+  .app-shell.has-route .mic-helper-text,
+  .app-shell.has-route .search-or { display: none; }
+  .app-shell.has-route .going-to { justify-self: start; }
+  .journey-nav-controls {
+    position: sticky; bottom: 8px; z-index: 5; padding: 8px; border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.96); box-shadow: 0 6px 20px rgba(15, 37, 64, 0.18);
+  }
+}
+
+/* map crop: height is capped (letterboxed) so Previous/Next stay above the fold on desktop */
+@media (min-width: 1000px) {
+  .journey-map-svg { max-height: min(40vh, 300px); }
+}
+
+@media (min-width: 1000px) {
+  .main-content:has(.response-card) .journey-map-svg { max-height: min(38vh, 290px); }
+}
+@media (max-width: 700px) {
+  .journey-summary-line { display: none; }
+  .journey-mode-btn { width: auto; align-self: flex-start; min-height: 40px; padding: 0 14px; }
+  .response-card .audio-controls, .response-card .audio-btn { width: auto; }
+  .response-card .audio-btn { min-height: 40px; }
+  .response-header { gap: 6px; }
+}
+
+@media (min-width: 1000px) {
+  .main-content:has(.response-card) .journey-map-svg { max-height: min(34vh, 250px); }
+}
+
+/* Previous / Next stay reachable on every screen size */
+.journey-nav-controls {
+  position: sticky; bottom: 8px; z-index: 5; padding: 8px; border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.96); box-shadow: 0 6px 20px rgba(15, 37, 64, 0.16);
+}

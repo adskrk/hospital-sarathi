@@ -48,7 +48,9 @@ export default function ResponseCard({
   onSelectClarification,
   onSelectFallback,
   onReplayAudio,
-  onStopAudio
+  onStopAudio,
+  arrived = false,
+  onArrived
 }) {
   if (!navResult) return null;
 
@@ -174,10 +176,10 @@ export default function ResponseCard({
         </div>
       ) : null}
 
-      <IndoorMap navResult={navResult} language={language} />
+      <IndoorMap navResult={navResult} language={language} arrived={arrived} onArrived={onArrived} />
 
       {status !== 'restricted' && Array.isArray(steps) && steps.length > 0 ? (
-        <details className="steps-block" open>
+        <details className="steps-block">
           <summary className="steps-heading">{directionsHeading}</summary>
           <ol className="steps-list">
             {steps.map((step, idx) => (

@@ -44,6 +44,10 @@ const JOURNEY_LABELS = {
     floorButtonLabel: (num) => `Floor ${num}`,
     stairsNote: 'Central Staircase is also available beside the lift.',
     reachedTitle: 'You have reached your destination.',
+    arrivedBtn: "I've arrived",
+    arrivedNow: (name) => `You are at ${name}`,
+    walkTo: (name) => `Walk to ${name}`,
+    hereLabel: 'You are here',
     statusPublic: 'Public Route',
     statusAssisted: 'Staff-Assisted Access',
     statusEmergency: 'Emergency Priority',
@@ -75,6 +79,10 @@ const JOURNEY_LABELS = {
     floorButtonLabel: (num) => `ఫ్లోర్ ${num}`,
     stairsNote: 'లిఫ్ట్ పక్కనే సెంట్రల్ మెట్లు కూడా అందుబాటులో ఉన్నాయి.',
     reachedTitle: 'మీరు మీ గమ్యాన్ని చేరుకున్నారు.',
+    arrivedBtn: 'నేను చేరుకున్నాను',
+    arrivedNow: (name) => `మీరు ${name} వద్ద ఉన్నారు`,
+    walkTo: (name) => `${name} వైపు నడవండి`,
+    hereLabel: 'మీరు ఇక్కడ ఉన్నారు',
     statusPublic: 'సాధారణ దారి',
     statusAssisted: 'సిబ్బంది సహాయంతో',
     statusEmergency: 'అత్యవసర ప్రాధాన్యత',
@@ -106,6 +114,10 @@ const JOURNEY_LABELS = {
     floorButtonLabel: (num) => `मंजिल ${num}`,
     stairsNote: 'लिफ्ट के बगल में सेंट्रल सीढ़ियां भी उपलब्ध हैं।',
     reachedTitle: 'आप अपनी मंज़िल पर पहुँच गए हैं।',
+    arrivedBtn: 'मैं पहुँच गया',
+    arrivedNow: (name) => `आप ${name} पर हैं`,
+    walkTo: (name) => `${name} की ओर चलें`,
+    hereLabel: 'आप यहाँ हैं',
     statusPublic: 'सार्वजनिक मार्ग',
     statusAssisted: 'स्टाफ सहायता आवश्यक',
     statusEmergency: 'आपातकालीन प्राथमिकता',
@@ -119,19 +131,45 @@ function shortenLabel(text = '', maxLen = 18) {
   return `${text.slice(0, maxLen - 1).trim()}…`;
 }
 
+/** Zoom the map to the part of the floor the route uses (+ padding), keeping a readable aspect ratio. */
+function computeRouteViewBox(mapModel) {
+  const full = { x: 0, y: 0, w: MAP_VIEWBOX.width, h: MAP_VIEWBOX.height };
+  const focus = mapModel.nodes.filter((n) => n.isOnRoute || n.isStart || n.isEnd);
+  if (focus.length === 0) return full;
+  const pad = 30;
+  let x1 = Math.min(...focus.map((n) => n.x - n.w / 2)) - pad;
+  let x2 = Math.max(...focus.map((n) => n.x + n.w / 2)) + pad;
+  let y1 = Math.min(...focus.map((n) => n.y - n.h / 2)) - pad;
+  let y2 = Math.max(...focus.map((n) => n.y + n.h / 2)) + pad;
+  // not narrower than 300 and not flatter than 1.6:1, so labels stay large but the picture keeps context
+  const minW = 300;
+  if (x2 - x1 < minW) { const m = (x1 + x2) / 2; x1 = m - minW / 2; x2 = m + minW / 2; }
+  const minH = (x2 - x1) / 1.6;
+  if (y2 - y1 < minH) { const m = (y1 + y2) / 2; y1 = m - minH / 2; y2 = m + minH / 2; }
+  // keep inside the drawing
+  const w = Math.min(x2 - x1, full.w);
+  const h = Math.min(y2 - y1, full.h);
+  const x = Math.max(0, Math.min(x1, full.w - w));
+  const y = Math.max(0, Math.min(y1, full.h - h));
+  return { x, y, w, h };
+}
+
 function FloorSchematicSvg({ stage, isEmergency, t }) {
   const { mapModel, role } = stage;
   const nodeById = new Map(mapModel.nodes.map((n) => [n.id, n]));
   const arrowFill = isEmergency ? '#b91c1c' : '#0b63ce';
+  const vb = computeRouteViewBox(mapModel);
 
   return (
     <div className="journey-map-viewport">
       <svg
         className="journey-map-svg"
-        viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`}
+        viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
         role="img"
         aria-label={`${mapModel.floor.name} — ${mapModel.floor.corridor}`}
       >
+        <text x={vb.x + 12} y={vb.y + 20} className="journey-floor-label">{mapModel.floor.name}</text>
+
         {/* Corridor backbone */}
         <g>
           {mapModel.corridorTracks.map((track, idx) => (
@@ -222,6 +260,8 @@ function FloorSchematicSvg({ stage, isEmergency, t }) {
             } else if (node.isOnRoute) {
               stateClass = 'jnode-on-route';
             }
+            const isFocus = node.isStart || node.isEnd || node.isOnRoute || node.kind === 'connector';
+            if (!isFocus) stateClass += ' jnode-faded';
 
             let badge = node.roomBadge;
             if (node.isStart) {
@@ -250,6 +290,12 @@ function FloorSchematicSvg({ stage, isEmergency, t }) {
                   <text x={node.x} y={node.y + 13} textAnchor="middle" className="journey-node-badge">
                     {badge}
                   </text>
+                ) : null}
+                {node.isStart ? (
+                  <g className="journey-here" aria-hidden="true">
+                    <circle cx={rx + 4} cy={ry + 4} r="6" className="journey-here-ring" />
+                    <circle cx={rx + 4} cy={ry + 4} r="5" className="journey-here-dot" />
+                  </g>
                 ) : null}
               </g>
             );
@@ -304,6 +350,9 @@ function StageCard({ stage, stageNumber, isEmergency, t }) {
         ? `${t.tagWalk} · ${t.tagDest}`
         : `${t.tagStart} → ${t.tagDest}`;
 
+  const targetNode = stage.mapModel?.nodes?.find((n) => n.isEnd);
+  const target = targetNode ? targetNode.label || targetNode.fullLabel : '';
+
   return (
     <div className="journey-stage-card">
       <div className="stage-card-top">
@@ -318,12 +367,13 @@ function StageCard({ stage, stageNumber, isEmergency, t }) {
 
       <FloorSchematicSvg key={stage.id} stage={stage} isEmergency={isEmergency} t={t} />
 
+      {target ? <h4 className="stage-action">{t.walkTo(target)}</h4> : null}
       <p className="stage-instruction">{stage.instruction}</p>
     </div>
   );
 }
 
-export default function IndoorMap({ navResult, language = 'en' }) {
+export default function IndoorMap({ navResult, language = 'en', arrived = false, onArrived }) {
   const t = JOURNEY_LABELS[language] || JOURNEY_LABELS.en;
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [showAllSteps, setShowAllSteps] = useState(false);
@@ -501,15 +551,22 @@ export default function IndoorMap({ navResult, language = 'en' }) {
 
       {/* E. Destination Reached */}
       {isLastStep ? (
-      <div className="journey-completion">
-        <CheckCircle2 size={18} aria-hidden="true" />
-        <div>
-          <strong className="journey-completion-title">{t.reachedTitle}</strong>
+      <div className={`journey-completion ${arrived ? 'confirmed' : ''}`}>
+        <CheckCircle2 size={22} aria-hidden="true" className="journey-completion-icon" />
+        <div className="journey-completion-body">
+          <strong className="journey-completion-title">
+            {arrived ? t.arrivedNow(journey.endName) : t.reachedTitle}
+          </strong>
           <span className="journey-completion-meta">
             {journey.endName} · {journey.endFloorName}
             {journey.endRoom ? ` · ${journey.endRoom}` : ''}
           </span>
         </div>
+        {!arrived && onArrived ? (
+          <button type="button" className="journey-arrived-btn" onClick={onArrived}>
+            {t.arrivedBtn}
+          </button>
+        ) : null}
       </div>
       ) : null}
 

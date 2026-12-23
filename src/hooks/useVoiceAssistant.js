@@ -332,6 +332,20 @@ export function isStopSpeakingCommand(query) {
   return Boolean(norm && STOP_SPEAKING_COMMANDS.has(norm));
 }
 
+const ARRIVED_COMMANDS = new Set(
+  [
+    'arrived', 'i arrived', 'i have arrived', 'i reached', 'i have reached', 'reached', 'i am here', 'im here',
+    'i am there', 'i am at the destination',
+    'నేను చేరుకున్నాను', 'చేరుకున్నాను', 'వచ్చాను', 'నేను వచ్చాను',
+    'मैं पहुँच गया', 'मैं पहुंच गया', 'पहुँच गया', 'पहुंच गया', 'मैं पहुँच गई', 'मैं यहाँ हूँ', 'मैं पहुंच गई'
+  ].map((c) => normalizeText(c))
+);
+
+export function isArrivedCommand(query) {
+  const norm = normalizeText(query);
+  return Boolean(norm && ARRIVED_COMMANDS.has(norm));
+}
+
 export function isCancelCommand(query) {
   const norm = normalizeText(query);
   return Boolean(norm && CANCEL_COMMANDS.has(norm));
@@ -639,6 +653,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
   const visitRef = useRef(loadStoredVisit());
   const [visitSession, setVisitSessionState] = useState(visitRef.current);
   const [lastDestination, setLastDestination] = useState(null);
+  const [arrivedId, setArrivedId] = useState(null);
   const [statusNotice, setStatusNotice] = useState(null);
   const [voiceDiagnostics, setVoiceDiagnostics] = useState(null);
 
@@ -685,8 +700,8 @@ export function useVoiceAssistant(initialLanguage = 'en') {
       result?.destination?.id &&
       result.destination.policy !== 'restricted'
     ) {
-      setStartingLocationIdState(result.destination.id);
-      startIdRef.current = result.destination.id;
+      // Present location is NOT advanced here: the user is still where they started until they
+      // confirm arrival (markArrived) or finish a plan stop.
       // Session-scoped (memory only): powers the "Back to <last destination>" chip.
       setLastDestination({ id: result.destination.id, name: result.destination.name });
     }
@@ -1122,6 +1137,11 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     [handleSpeechOutcome, markSpokenText, scheduleAutoResume, triggerAutoResumeIfEligible]
   );
 
+  const setPresentLocation = useCallback((id) => {
+    setStartingLocationIdState(id);
+    startIdRef.current = id;
+  }, []);
+
   const setVisit = useCallback((session) => {
     visitRef.current = session;
     setVisitSessionState(session);
@@ -1160,18 +1180,39 @@ export function useVoiceAssistant(initialLanguage = 'en') {
     [speakNotice]
   );
 
+  // The user confirms they reached the destination currently shown: that becomes their present location.
+  const markArrived = useCallback(
+    async ({ source = 'text' } = {}) => {
+      const nav = navResultRef.current;
+      const dest = nav?.destination;
+      if (!isSuccessfulNavigationResult(nav) || !dest?.id || dest.policy === 'restricted') return null;
+      setPresentLocation(dest.id);
+      setArrivedId(dest.id);
+      const msg =
+        {
+          te: `${dest.name} వద్ద ఉన్నారు. తర్వాత ఎక్కడికి వెళ్లాలి?`,
+          hi: `आप ${dest.name} पर हैं। आगे कहाँ जाना है?`
+        }[languageRef.current] || `You are at ${dest.name}. Where would you like to go next?`;
+      return speakVisitNotice(msg, source);
+    },
+    [setPresentLocation, speakVisitNotice]
+  );
+
   // "Done / next" and "skip": finish the current stop and guide to the next one.
   const advanceVisit = useCallback(
     async (kind = 'next', { source = 'text' } = {}) => {
       const session = activeVisit();
       if (!session) return null;
+      const finished = currentStop(session);
       const updated = kind === 'skip' ? skipCurrent(session) : completeCurrent(session);
       setVisit(updated);
+      // "Done" = the user reached that stop, so the next route starts from there (a skip does not move them).
+      if (kind !== 'skip' && finished) setPresentLocation(finished.id);
       const stop = currentStop(updated);
       if (stop) return goToStop(stop, { fromVoice: source === 'voice' });
       return speakVisitNotice(describeSession(updated, languageRef.current), source);
     },
-    [activeVisit, goToStop, setVisit, speakVisitNotice]
+    [activeVisit, goToStop, setPresentLocation, setVisit, speakVisitNotice]
   );
 
   const cancelVisit = useCallback(
@@ -1273,6 +1314,13 @@ export function useVoiceAssistant(initialLanguage = 'en') {
           if (command === 'cancel') return cancelVisit({ source });
           if (command === 'where') return speakVisitNotice(describeSession(session, activeLang), source);
         }
+      }
+
+      // 2c. "I have arrived" (no active plan): confirm the shown destination as the present location
+      if (isArrivedCommand(query) && isSuccessfulNavigationResult(navResultRef.current)) {
+        if (isSpeakingRef.current) stopAudio();
+        setInterimTranscript('');
+        return markArrived({ source });
       }
 
       // 3. Cancel current interaction (clears pending clarification/context & stops audio safely)
@@ -1550,6 +1598,7 @@ export function useVoiceAssistant(initialLanguage = 'en') {
       advanceVisit,
       cancelVisit,
       handleSpeechOutcome,
+      markArrived,
       markSpokenText,
       replayAudio,
       scheduleAutoResume,
@@ -1863,6 +1912,8 @@ export function useVoiceAssistant(initialLanguage = 'en') {
   return {
     visitSession,
     lastDestination,
+    arrivedId,
+    markArrived,
     advanceVisit,
     cancelVisit,
     addVisitStop,

@@ -482,13 +482,7 @@
     align-items: flex-start;
   }
 
-  .journey-map-viewport {
-    overflow-x: auto;
-  }
-
-  .journey-map-svg {
-    min-width: 540px;
-  }
+  .journey-map-svg { min-width: 0; }
 }
 
 
@@ -542,9 +536,7 @@
 
 @media (max-width: 640px) {
   .journey-container { padding: 12px; }
-  .journey-map-viewport { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .journey-map-svg { min-width: 620px; }
-  .journey-swipe-hint { display: block; }
+  .journey-map-svg { min-width: 0; }
   .journey-nav-controls { flex-wrap: wrap; }
   .journey-step-counter { order: -1; width: 100%; text-align: center; }
   .journey-mode-btn { width: 100%; justify-content: center; }

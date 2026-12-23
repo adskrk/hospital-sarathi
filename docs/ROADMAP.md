@@ -21,6 +21,15 @@ the screen confirms. Mobile-first PWA that also works on desktop/kiosk.
 | Prototype symptom→department KB needs clinical validation before real use | Safety |
 
 ## Roadmap
+### Phase 1b — Honest location & clearer map (done)
+| # | Item | Status |
+|---|---|---|
+| 1b.1 | Present location changes only when the user confirms arrival ("I've arrived" button or voice) or finishes a plan stop; screen shows "Going to <destination>" meanwhile | ✅ |
+| 1b.2 | Route-focused map (zoom to route, larger labels, faded off-route rooms, floor label, you-are-here dot) | ✅ |
+| 1b.3 | Phones: query area collapses to one row after a route, result auto-scrolls into view, Previous/Next sticky (all sizes) | ✅ |
+| 1b.4 | One clear action per step ("Walk to X" heading), written directions collapsed by default | ✅ |
+| 1b.5 | Arrival moment (check animation, "You are at X", then What-next chips) | ✅ |
+
 ### Phase 1 — Visit companion (voice-first)
 | # | Item | Status |
 |---|---|---|
@@ -28,7 +37,7 @@ the screen confirms. Mobile-first PWA that also works on desktop/kiosk.
 | 1.2 | Visit session store (state machine: stops, current, done/skipped, expiry) — `src/services/visitSession.js`, wired into the hook, tab-scoped (sessionStorage), expires after 4 h | ✅ |
 | 1.3 | Multi-stop plan parsing ("cardiology then blood test then pharmacy", te/hi connectors) — wired into `runQuery` (blocked/unclear parts fall back to the normal flow) | ✅ |
 | 1.4 | Voice session commands: next / done / skip / repeat / where am I / cancel plan (en/te/hi) — wired (voice + typed); NOT yet verified through a real browser mic | ✅ code / ⬜ mic test |
-| 1.5 | UI: plan strip (`VisitPlan.jsx`) + "What next?" chips (Blood test, X-ray, Pharmacy, Registration) — not yet visually reviewed on desktop/mobile | ✅ code / ⬜ visual check |
+| 1.5 | UI: plan strip (`VisitPlan.jsx`) + "What next?" chips (Blood test, X-ray, Pharmacy, Registration); chips now appear only after the user confirms arrival (or the plan is complete) | ✅ |
 | 1.6 | "Back to <last destination>" chip (memory only, cleared on reload) | ✅ |
 | 1.7 | Spoken confirmation of context in use — currently shown on screen only (plan strip + notice); spoken line still to do | 🚧 |
 
@@ -38,7 +47,7 @@ the screen confirms. Mobile-first PWA that also works on desktop/kiosk.
 | 2.1 | Intro splash (logo draw-in, once per tab, skipped for reduced-motion) — `index.html` + `public/splash.css`; not yet visually reviewed | ✅ code |
 | 2.2 | Transitions: result card / plan strip / option chips rise-in via CSS (View Transitions API not used yet) | 🚧 |
 | 2.3 | Voice waveform driven by real mic level | ⬜ |
-| 2.4 | Map: route draws itself (CSS stroke animation, replays per stage, respects reduced motion) — done; pulsing "you are here" still to do; not yet visually reviewed | 🚧 |
+| 2.4 | Map: route draws itself; pulsing "you are here" dot; map zooms to the route, off-route rooms fade, floor name shown — reviewed in headless Edge screenshots (desktop 1366×768, mobile 390×844) | ✅ |
 | 2.5 | Mobile bottom-sheet for directions (CSS scroll-snap, no library) | ⬜ |
 | 2.6 | Skeleton loaders, haptics, dark mode, reduced-motion respect | ⬜ |
 | 2.7 | Calm/elder mode: huge mic, pictograms, Telugu-first, auto-read, "Sarathi" guide character | ⬜ |
