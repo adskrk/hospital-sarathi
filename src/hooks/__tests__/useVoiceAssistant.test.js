@@ -465,21 +465,28 @@ describe('useVoiceAssistant Conversational Flows', () => {
   it('supports automatic current location across follow-ups, destination corrections, and bare change destination', async () => {
     const { getLatest } = renderHook('en');
     await getLatest().submitTextQuery('from Blood Lab to Pharmacy');
-    // Successful navigation advances logical current location to destination (pharmacy)
-    expect(getLatest().startingLocationId).toBe('pharmacy');
+    // A route alone does NOT move the present location: the user is not there yet.
+    expect(getLatest().startingLocationId).toBe('main-reception');
     expect(getLatest().navResult?.startingLocation?.id).toBe('blood-lab');
     expect(getLatest().navResult?.destination?.id).toBe('pharmacy');
+    // Confirming arrival makes the destination the present location.
+    await getLatest().submitTextQuery('I have arrived');
+    expect(getLatest().startingLocationId).toBe('pharmacy');
+    expect(getLatest().arrivedId).toBe('pharmacy');
 
-    // Destination correction uses current logical location (pharmacy) -> mri-scan
+    // Destination correction uses the confirmed present location (pharmacy) -> mri-scan
     await getLatest().submitTextQuery('No, take me to MRI instead');
     expect(getLatest().navResult?.startingLocation?.id).toBe('pharmacy');
     expect(getLatest().navResult?.destination?.id).toBe('mri-scan');
+    expect(getLatest().startingLocationId).toBe('pharmacy');
+    await getLatest().submitTextQuery('I reached');
     expect(getLatest().startingLocationId).toBe('mri-scan');
 
     // Follow-up destination including "What about the laboratory?" uses mri-scan -> blood-lab
     await getLatest().submitTextQuery('What about the laboratory?');
     expect(getLatest().navResult?.startingLocation?.id).toBe('mri-scan');
     expect(getLatest().navResult?.destination?.id).toBe('blood-lab');
+    await getLatest().submitTextQuery('arrived');
     expect(getLatest().startingLocationId).toBe('blood-lab');
 
     // Bare change destination prompts without losing current location (blood-lab)
@@ -491,23 +498,27 @@ describe('useVoiceAssistant Conversational Flows', () => {
     expect(getLatest().statusNotice?.type).toBe('info');
   });
 
-  it('advances automatic current location Main Reception -> Pharmacy -> Cardiology -> MRI and respects manual override', async () => {
+  it('advances present location only on confirmed arrival: Main Reception -> Pharmacy -> Cardiology -> MRI, and respects manual override', async () => {
     const { getLatest } = renderHook('en');
     expect(getLatest().startingLocationId).toBe('main-reception');
 
     await getLatest().submitTextQuery('Where is Pharmacy?');
     expect(getLatest().navResult?.startingLocation?.id).toBe('main-reception');
     expect(getLatest().navResult?.destination?.id).toBe('pharmacy');
+    expect(getLatest().startingLocationId).toBe('main-reception'); // still walking
+    await getLatest().submitTextQuery('I have arrived');
     expect(getLatest().startingLocationId).toBe('pharmacy');
 
     await getLatest().submitTextQuery('Where is Cardiology?');
     expect(getLatest().navResult?.startingLocation?.id).toBe('pharmacy');
     expect(getLatest().navResult?.destination?.id).toBe('cardiology');
+    await getLatest().submitTextQuery('I have arrived');
     expect(getLatest().startingLocationId).toBe('cardiology');
 
     await getLatest().submitTextQuery('Take me to MRI');
     expect(getLatest().navResult?.startingLocation?.id).toBe('cardiology');
     expect(getLatest().navResult?.destination?.id).toBe('mri-scan');
+    await getLatest().submitTextQuery('I have arrived');
     expect(getLatest().startingLocationId).toBe('mri-scan');
 
     // Help, Repeat, Stop, Cancel, unknown, and clarification must NOT modify startingLocationId
@@ -1025,5 +1036,84 @@ describe('Explicit-tap, task-based microphone lifecycle', () => {
     const count = recognizerCount();
     await wait(400);
     expect(recognizerCount()).toBe(count);
+  });
+});
+
+describe('Visit plan (multi-stop) flow', () => {
+  beforeEach(() => globalThis.sessionStorage?.clear?.());
+
+  it('builds a plan from "A then B", guides stop by stop, and ends cleanly', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('Cardiology then pharmacy');
+    await flushAsync();
+    expect(getLatest().visitSession?.stops.map((s) => s.id)).toEqual(['cardiology', 'pharmacy']);
+    expect(getLatest().navResult?.destination?.id).toBe('cardiology');
+
+    expect(getLatest().startingLocationId).toBe('main-reception'); // not at Cardiology yet
+    await getLatest().submitTextQuery('done');
+    await flushAsync();
+    expect(getLatest().startingLocationId).toBe('cardiology');
+    expect(getLatest().navResult?.startingLocation?.id).toBe('cardiology');
+    expect(getLatest().navResult?.destination?.id).toBe('pharmacy');
+    expect(getLatest().visitSession?.stops.map((s) => s.status)).toEqual(['done', 'current']);
+
+    await getLatest().advanceVisit('next');
+    await flushAsync();
+    expect(getLatest().visitSession?.stops.map((s) => s.status)).toEqual(['done', 'done']);
+    expect(getLatest().lastDestination?.id).toBe('pharmacy');
+  });
+
+  it('cancel plan clears it; a plain single query never creates a plan', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('Where is Cardiology?');
+    await flushAsync();
+    expect(getLatest().visitSession).toBeNull();
+
+    await getLatest().submitTextQuery('Cardiology then pharmacy');
+    await flushAsync();
+    expect(getLatest().visitSession).not.toBeNull();
+    await getLatest().submitTextQuery('cancel plan');
+    await flushAsync();
+    expect(getLatest().visitSession).toBeNull();
+  });
+
+  it('"done" with no plan is an ordinary query, and emergencies are never planned', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('done');
+    await flushAsync();
+    expect(getLatest().visitSession).toBeNull();
+
+    await getLatest().submitTextQuery('pharmacy then I have chest pain');
+    await flushAsync();
+    expect(getLatest().visitSession).toBeNull();
+    expect(getLatest().navResult?.status).toBe('emergency');
+  });
+
+  it('"I have arrived" with no route shown does nothing special', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('I have arrived');
+    await flushAsync();
+    expect(getLatest().startingLocationId).toBe('main-reception');
+    expect(getLatest().arrivedId).toBeNull();
+  });
+
+  it('"What next?" chip adds a stop and keeps the current guidance', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('Where is Cardiology?');
+    await flushAsync();
+    await getLatest().addVisitStop({ id: 'blood-lab', name: 'Blood test' });
+    await flushAsync();
+    expect(getLatest().visitSession?.stops.map((s) => s.id)).toEqual(['blood-lab']);
+    expect(getLatest().navResult?.destination?.id).toBe('blood-lab');
+  });
+
+  it('spoken "next" works as a voice command while a plan is active', async () => {
+    const { getLatest } = renderHook('en');
+    await getLatest().submitTextQuery('Cardiology then pharmacy');
+    await flushAsync();
+    getLatest().toggleListening();
+    latestRecognizerCallbacks.onResult('next');
+    await flushAsync();
+    expect(getLatest().navResult?.destination?.id).toBe('pharmacy');
   });
 });

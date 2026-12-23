@@ -1,11 +1,14 @@
-import { AlertCircle, HeartPulse, Loader2, MapPin, Mic, MicOff, Send, Square, Volume2 } from 'lucide-react';
+import { useEffect } from 'react';
+import { AlertCircle, HeartPulse, Loader2, MapPin, Mic, MicOff, Navigation, Send, Square, Volume2 } from 'lucide-react';
 import ResponseCard from './components/ResponseCard.jsx';
+import VisitPlan from './components/VisitPlan.jsx';
 import uiStrings from './data/uiStrings.json';
 import { useVoiceAssistant } from './hooks/useVoiceAssistant.js';
 
 const UI_TEXT = {
   en: {
-    startingFrom: 'Starting from',
+    startingFrom: 'Present location',
+    goingTo: 'Going to',
     placeholder: 'Type a place, e.g. Pharmacy',
     orType: 'or type your destination',
     submit: 'Find',
@@ -21,7 +24,8 @@ const UI_TEXT = {
       `${langLabel} speech output voice is not installed on this device. Voice recognition and text directions remain available.`
   },
   te: {
-    startingFrom: 'ప్రారంభ స్థానం',
+    startingFrom: 'ప్రస్తుత స్థానం',
+    goingTo: 'వెళ్తున్నది',
     placeholder: 'ఉదా: ఫార్మసీ',
     orType: 'లేదా మీ గమ్యాన్ని టైప్ చేయండి',
     submit: 'వెతుకు',
@@ -37,7 +41,8 @@ const UI_TEXT = {
       `ఈ పరికరంలో ${langLabel} వాయిస్ అవుట్‌పుట్ ఇన్‌స్టాల్ చేయబడలేదు. వాయిస్ గుర్తింపు మరియు టెక్స్ట్ సూచనలు అందుబాటులో ఉన్నాయి.`
   },
   hi: {
-    startingFrom: 'प्रारंभिक स्थान',
+    startingFrom: 'वर्तमान स्थान',
+    goingTo: 'जा रहे हैं',
     placeholder: 'जैसे: फार्मेसी',
     orType: 'या अपना गंतव्य टाइप करें',
     submit: 'खोजें',
@@ -115,7 +120,15 @@ export default function App() {
     submitTextQuery,
     selectClarification,
     replayAudio,
-    stopAudio
+    stopAudio,
+    visitSession,
+    lastDestination,
+    advanceVisit,
+    cancelVisit,
+    addVisitStop,
+    goToStop,
+    arrivedId,
+    markArrived
   } = useVoiceAssistant('en');
 
   const strings = uiStrings.strings[language] || uiStrings.strings.en;
@@ -130,6 +143,22 @@ export default function App() {
 
   const voiceActivityState = getVoiceActivityState({ isListening, isProcessing, isSpeaking });
 
+  const hasRoute = navResult?.status === 'found' && Boolean(navResult?.destination?.id);
+  const arrivedHere = hasRoute && arrivedId === navResult.destination.id;
+  const goingTo = hasRoute && !arrivedHere ? navResult.destination.name : null;
+  const visitDone = Boolean(visitSession) && !visitSession.stops.some((st) => st.status === 'current' || st.status === 'pending');
+
+  // On phones the result is below the query box: bring it into view when a new route appears.
+  const routeKey = hasRoute ? `${navResult.destination.id}:${navResult.startingLocation?.id}` : '';
+  useEffect(() => {
+    if (!routeKey || typeof window === 'undefined' || window.innerWidth >= 1000) return;
+    const id = window.setTimeout(() => {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      document.querySelector('.response-card')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [routeKey]);
+
   const shellState = isListening
     ? 'state-listening'
     : isSpeaking
@@ -139,7 +168,7 @@ export default function App() {
         : 'state-idle';
 
   return (
-    <div className={`app-shell ${shellState}`}>
+    <div className={`app-shell ${shellState} ${hasRoute ? 'has-route' : ''}`}>
       <header className="app-header">
         <div className="app-header-inner">
           <div className="brand-group">
@@ -188,6 +217,11 @@ export default function App() {
               ))}
             </select>
           </div>
+          {goingTo ? (
+            <p className="going-to" aria-live="polite">
+              <Navigation size={14} aria-hidden="true" /> <span>{ui.goingTo}: <strong>{goingTo}</strong></span>
+            </p>
+          ) : null}
 
           <div className={`mic-stage ${voiceActivityState}`}>
             <button
@@ -280,6 +314,19 @@ export default function App() {
           ) : null}
         </section>
 
+        <VisitPlan
+          language={language}
+          session={visitSession}
+          lastDestination={lastDestination}
+          currentDestinationId={navResult?.destination?.id}
+          showNextSteps={arrivedHere || visitDone}
+          onNext={() => advanceVisit('next')}
+          onSkip={() => advanceVisit('skip')}
+          onCancel={() => cancelVisit()}
+          onAddStop={(stop) => addVisitStop(stop)}
+          onGoBack={(stop) => goToStop(stop)}
+        />
+
         <ResponseCard
           language={language}
           recognizedQuery={recognizedQuery}
@@ -287,6 +334,8 @@ export default function App() {
           isSpeaking={isSpeaking}
           onSelectClarification={selectClarification}
           onSelectFallback={selectClarification}
+          arrived={arrivedHere}
+          onArrived={() => markArrived()}
           onReplayAudio={replayAudio}
           onStopAudio={stopAudio}
         />

@@ -1,3 +1,4 @@
+import { localizeRoomOrCounter } from './localizeRoom.js';
 import { getFloorInfo, getGraphNodeLabel } from './hospitalGraph.js';
 import { getDestinationById, resolveNavigation } from './navigationEngine.js';
 import { speakResponse, stopSpeaking } from './speechSynthesis.js';
@@ -15,21 +16,6 @@ function getSpokenPurposeName(destination) {
   return base
     .replace(/\s+(?:Counter|కౌంటర్|काउंटर)\s+\d+$/i, '')
     .trim();
-}
-
-function localizeRoomOrCounter(roomOrCounter = '', language = 'en') {
-  if (!roomOrCounter) return '';
-  if (language === 'te') {
-    return roomOrCounter
-      .replace(/^Room\s+/i, 'గది ')
-      .replace(/^Counter\s+/i, 'కౌంటర్ ');
-  }
-  if (language === 'hi') {
-    return roomOrCounter
-      .replace(/^Room\s+/i, 'कमरा ')
-      .replace(/^Counter\s+/i, 'काउंटर ');
-  }
-  return roomOrCounter;
 }
 
 function getSpokenStartName(startingLocation, language) {
