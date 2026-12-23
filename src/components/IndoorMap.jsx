@@ -1,3 +1,4 @@
+import { localizeRoomOrCounter } from '../services/localizeRoom.js';
 import { useEffect, useState } from 'react';
 import {
   ArrowDown,
@@ -154,7 +155,7 @@ function computeRouteViewBox(mapModel) {
   return { x, y, w, h };
 }
 
-function FloorSchematicSvg({ stage, isEmergency, t }) {
+function FloorSchematicSvg({ stage, isEmergency, t, language }) {
   const { mapModel, role } = stage;
   const nodeById = new Map(mapModel.nodes.map((n) => [n.id, n]));
   const arrowFill = isEmergency ? '#b91c1c' : '#0b63ce';
@@ -263,7 +264,7 @@ function FloorSchematicSvg({ stage, isEmergency, t }) {
             const isFocus = node.isStart || node.isEnd || node.isOnRoute || node.kind === 'connector';
             if (!isFocus) stateClass += ' jnode-faded';
 
-            let badge = node.roomBadge;
+            let badge = localizeRoomOrCounter(node.roomBadge, language) || node.roomBadge;
             if (node.isStart) {
               badge = role === 'destination-floor' ? t.youAreHere : t.tagStart;
             } else if (node.isEnd) {
@@ -338,7 +339,7 @@ function LiftTransitionCard({ stage, t }) {
   );
 }
 
-function StageCard({ stage, stageNumber, isEmergency, t }) {
+function StageCard({ stage, stageNumber, isEmergency, t, language }) {
   if (stage.type === 'lift-transition') {
     return <LiftTransitionCard stage={stage} t={t} />;
   }
@@ -365,7 +366,7 @@ function StageCard({ stage, stageNumber, isEmergency, t }) {
         <span className="stage-floor-name">{stage.floorName}</span>
       </div>
 
-      <FloorSchematicSvg key={stage.id} stage={stage} isEmergency={isEmergency} t={t} />
+      <FloorSchematicSvg key={stage.id} stage={stage} isEmergency={isEmergency} t={t} language={language} />
 
       {target ? <h4 className="stage-action">{t.walkTo(target)}</h4> : null}
       <p className="stage-instruction">{stage.instruction}</p>
@@ -433,7 +434,7 @@ export default function IndoorMap({ navResult, language = 'en', arrived = false,
             <ArrowRight size={14} aria-hidden="true" />
             <span>
               {journey.endName} ({journey.endFloorName}
-              {journey.endRoom ? `, ${journey.endRoom}` : ''})
+              {journey.endRoom ? `, ${localizeRoomOrCounter(journey.endRoom, language)}` : ''})
             </span>
           </p>
         </div>
@@ -495,6 +496,7 @@ export default function IndoorMap({ navResult, language = 'en', arrived = false,
               stageNumber={idx + 1}
               isEmergency={journey.isEmergency}
               t={t}
+              language={language}
             />
           ))}
         </div>
@@ -505,6 +507,7 @@ export default function IndoorMap({ navResult, language = 'en', arrived = false,
             stageNumber={safeIndex + 1}
             isEmergency={journey.isEmergency}
             t={t}
+              language={language}
           />
 
           {nextStage ? (
@@ -559,7 +562,7 @@ export default function IndoorMap({ navResult, language = 'en', arrived = false,
           </strong>
           <span className="journey-completion-meta">
             {journey.endName} · {journey.endFloorName}
-            {journey.endRoom ? ` · ${journey.endRoom}` : ''}
+            {journey.endRoom ? ` · ${localizeRoomOrCounter(journey.endRoom, language)}` : ''}
           </span>
         </div>
         {!arrived && onArrived ? (

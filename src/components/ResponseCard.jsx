@@ -1,3 +1,4 @@
+import { localizeRoomOrCounter } from '../services/localizeRoom.js';
 import {
   AlertTriangle,
   ChevronRight,
@@ -96,7 +97,7 @@ export default function ResponseCard({
               <p className="response-meta">
                 <MapPin size={15} aria-hidden="true" />
                 <span>
-                  {destination.floorName} · {destination.corridor} · {destination.roomOrCounter}
+                  {destination.floorName} · {destination.corridor} · {localizeRoomOrCounter(destination.roomOrCounter, language)}
                 </span>
               </p>
             </>
